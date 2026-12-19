@@ -126,7 +126,12 @@ def run(args):
         roots = select_roots(args)
     ensure_yaml()
     from catalog import catalog, yaml
-    from install import deploy
+    from install import confirm_migration, deploy
+    migration = None
+    if args.action == "install":
+        migration = confirm_migration(roots, getattr(args, "migrate_links", False))
+        if migration is None:
+            return 0
     old = read_state(cli, isolated)
     channel = args.channel or old.get("channel", "stable")
     owns_hook = old.get("owns_hook", False) or any(
@@ -198,7 +203,7 @@ def run(args):
                 hook("install", cli / "app/skills/openx-review/scripts/prepush.py")
 
         deploy(args.action, roots, items, mode="copy", source=source, github_version=revision,
-               finish=lambda: switch(cli, stage, old, state, isolated, finish))
+               finish=lambda: switch(cli, stage, old, state, isolated, finish), migration=migration)
         print("OpenX ·", channel, revision, "·", launcher.command_path())
         if not isolated and not shutil.which("openx"):
             print("请重新打开终端后运行 openx doctor")

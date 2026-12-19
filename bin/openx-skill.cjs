@@ -24,6 +24,7 @@ function run(args) {
 
   --channel     stable 跟踪最新正式版（默认），latest 跟踪 main
   --no-hook     不操作 Git 钩子
+  --migrate-links  安装时确认将已核验的 OpenX 开发链接迁移为独立副本
   --client      指定 codex、cursor 或 claude，可重复
   --home        将安装和 Git 配置隔离到指定用户目录`);
     return 0;

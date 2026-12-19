@@ -3,6 +3,7 @@ import hashlib
 from io import BytesIO
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import github_source as github
+import install
 import launcher
 import manager
 import setup
@@ -99,6 +101,64 @@ class Github(unittest.TestCase):
         self.assertTrue(self.skill.read_text("utf8").endswith("stable\n"))
         self.assertFalse((self.home / ".config/openx/git/prepush.py").exists())
 
+    def dev_link(self):
+        root = self.skill.parent.parent
+        dev = self.home / "dev"
+        for name in ("scripts/install.py", "adapters/clients.json"):
+            (dev / name).parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / name, dev / name)
+        name = "openx-grill"
+        source = dev / "skills" / name
+        shutil.copytree(ROOT / "skills" / name, source)
+        install.deploy("install", [root], [name], source=source.parent, mode="link")
+        return root / name, root / ".openx-install.json"
+
+    def interactive(self, answer, **kwargs):
+        with patch.object(sys.stdin, "isatty", return_value=True), \
+                patch.object(sys.stdout, "isatty", return_value=True), patch("builtins.input", return_value=answer):
+            return self.run_cli(**kwargs)
+
+    def test_keep_cancel_and_confirm(self):
+        path, manifest = self.dev_link()
+        saved = manifest.read_bytes()
+        for answer in ("", "2", "3", "invalid"):
+            self.interactive(answer)
+            self.assertEqual(saved, manifest.read_bytes())
+            self.assertTrue(install.link(path))
+            self.assertFalse(self.state.exists())
+            self.assertFalse(self.requests)
+        self.interactive("1")
+        self.assertFalse(install.link(path))
+        self.assertTrue(self.state.exists())
+
+    def test_protect_modified_or_replaced_link(self):
+        path, manifest = self.dev_link()
+        extra = path / "notes.txt"
+        extra.write_bytes(b"local")
+        with self.assertRaisesRegex(ValueError, "本地修改"):
+            self.interactive("1")
+        self.assertEqual(extra.read_bytes(), b"local")
+        extra.unlink()
+        entry = json.loads(manifest.read_bytes())
+        entry[path.name]["target"] = str(self.home)
+        manifest.write_text(json.dumps(entry), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "链接已被替换"):
+            self.interactive("1")
+        self.assertTrue(install.link(path))
+        self.assertFalse(self.requests)
+
+    def test_migration_activation_failure_restores_links(self):
+        path, manifest = self.dev_link()
+        saved = path.resolve(), manifest.read_bytes()
+        with patch.object(manager, "hook", side_effect=["未安装", ValueError("hook failed")]), \
+                patch.object(manager.shutil, "which", return_value="git"):
+            with self.assertRaisesRegex(ValueError, "hook failed"):
+                self.interactive("1", no_hook=False)
+        self.assertTrue(install.link(path))
+        self.assertEqual(saved, (path.resolve(), manifest.read_bytes()))
+        self.assertFalse(self.state.exists())
+        self.assertFalse(self.skill.exists())
+
     def test_first_release_keeps_current_manager(self):
         self.version = "v1.0.0"
         legacy = BytesIO()
@@ -182,3 +242,10 @@ class Github(unittest.TestCase):
             stream.write(b"\n# after\n")
         launcher.shell_path(".zshrc", True)
         self.assertEqual(file.read_bytes(), b"# before\n# after\n")
+
+    @unittest.skipUnless(os.name == "nt", "Windows PATH")
+    def test_transient_path_does_not_hide_missing_user_path(self):
+        folder = str(launcher.command_path().parent)
+        with patch.dict(os.environ, PATH=folder), patch.object(launcher, "windows_path") as persist:
+            launcher.configure_path()
+            persist.assert_called_once_with(folder, False)

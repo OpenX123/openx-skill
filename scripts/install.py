@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import sys
 import tempfile
 
 from catalog import ROOT, SOURCE, allow_implicit, check_skill, require
@@ -16,13 +17,16 @@ def link(path):
                                     & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def digest(folder):
+def digest(folder, *, normalize=False):
     h = hashlib.sha256()
     for path in sorted(folder.rglob("*")):
         require(not link(path), path, "包内含链接，拒绝递归处理")
         h.update(path.relative_to(folder).as_posix().encode() + b"\0")
         if path.is_file():
-            h.update(hashlib.sha256(path.read_bytes()).digest())
+            data = path.read_bytes()
+            if normalize:
+                data = data.replace(b"\r\n", b"\n")
+            h.update(hashlib.sha256(data).digest())
     return h.hexdigest()
 
 
@@ -71,7 +75,67 @@ def ownership(path, entry):
                 and digest(path) == entry["sha256"], path, "副本有本地修改，保留原状")
 
 
-def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github_version=None):
+def development_links(roots, reference=SOURCE):
+    """仅识别安装器登记的原始技能和按摘要生成的适配缓存。"""
+    snapshots = {}
+    for root in sorted({p.resolve() for p in roots}):
+        manifest = root / ".openx-install.json"
+        if not os.path.lexists(manifest):
+            continue
+        require(not link(manifest) and manifest.is_file(), manifest, "登记文件异常")
+        raw = manifest.read_bytes()
+        names = []
+        entries = json.loads(raw)
+        require(isinstance(entries, dict), manifest, "登记格式无效")
+        for name, entry in entries.items():
+            require(isinstance(entry, dict), manifest, "登记格式无效")
+            if entry.get("mode") != "link":
+                continue
+            require(name.startswith("openx") and Path(name).name == name and (reference / name).is_dir(),
+                    manifest, "未知开发链接，保留原状")
+            path = root / name
+            ownership(path, entry)
+            target = path.resolve(strict=True)
+            base = target.parent.parent
+            if target.parent.name != "skills":
+                require(base.name == "linked" and base.parent.name == "cache"
+                        and base.parent.parent.name == ".openx" and digest(target) == target.parent.name,
+                        path, "适配缓存不匹配，保留原状")
+                base = base.parents[2]
+            require(target.name == name and (base / "scripts/install.py").is_file()
+                    and (base / "adapters/clients.json").is_file(), path, "无法确认开发链接来源")
+            dev = base / "skills" / name
+            require(dev.is_dir() and dev.resolve() == dev
+                    and digest(dev, normalize=True) == digest(reference / name, normalize=True),
+                    path, "开发源码与安装器不同，请检查本地修改，保留原状")
+            names.append(name)
+        if names:
+            snapshots[manifest] = (raw, names)
+    return snapshots
+
+
+def confirm_migration(roots, explicit):
+    snapshots = development_links(roots)
+    if not snapshots:
+        return {}
+    print("检测到 OpenX 开发链接，迁移后本地源码仍保留，修改源码不再直接生效。")
+    for manifest, (_, names) in snapshots.items():
+        print(f"{manifest.parent} · {len(names)} 个技能")
+    if explicit:
+        return snapshots
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise ValueError("保留开发链接。确认迁移请在安装命令后加 --migrate-links")
+    try:
+        choice = input("1 迁移到 GitHub 管理的副本（推荐）  2 保留开发模式  3 取消安装\n请选择 [2] ").strip()
+    except (KeyboardInterrupt, EOFError):
+        choice = "3"
+    if choice == "1":
+        return snapshots
+    print("已保留开发模式" if choice in ("", "2") else "已取消安装，保留原状")
+    return None
+
+
+def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github_version=None, migration=None):
     """预检整个批次，准备同卷临时目录，任一替换失败时回退所有已替换项。"""
     plans = []
     for root in sorted(set(p.resolve() for p in roots)):
@@ -92,7 +156,9 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             if github_version and old:
                 if action != "install" and not (old.get("github") or old.get("npm")):
                     continue
-                require(old["mode"] == "copy", target, "保留开发链接，请先用原安装器切换成副本")
+                if old["mode"] == "link":
+                    require(action == "install" and migration and manifest in migration
+                            and name in migration[manifest][1], target, "开发链接未确认，保留原状")
             if old is not None or os.path.lexists(target):
                 ownership(target, old)
             desired = (mode or (old["mode"] if old else "copy")) if action == "install" else old["mode"]
@@ -135,6 +201,14 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             record = work / manifest.name
             record.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
             swaps.append((manifest, record, not records))
+        if migration:
+            require(development_links(roots, source) == migration and
+                    all(set(group) <= set(names) for _, group in migration.values()),
+                    "OpenX", "迁移范围或链接已变化，保留原状")
+            backup = Path(tempfile.mkdtemp(prefix="migration-", dir=Path.home() / ".config/openx"))
+            for index, (manifest, (raw, _)) in enumerate(migration.items()):
+                (backup / f"{index}-{manifest.parent.parent.name}.json").write_bytes(raw)
+            print("原安装登记已备份 ·", backup)
         try:
             for dest, stage, delete in swaps:
                 backup = stage.with_name("old-" + dest.name)

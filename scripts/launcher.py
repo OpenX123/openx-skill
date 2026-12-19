@@ -95,10 +95,20 @@ def configure_path(previous=None, remove=False):
     folder = command_path().parent
     if remove and not previous:
         return
-    if not remove and (previous or folder in map(Path, os.get_exec_path())):
+    if not remove and previous:
         return previous
     if os.name == "nt":
+        # 当前进程可能临时注入了命令目录，持久配置以用户和系统 PATH 为准。
+        if not remove:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment") as key:
+                machine = winreg.QueryValueEx(key, "Path")[0]
+            if folder in map(Path, os.path.expandvars(machine).split(";")):
+                return None
         return windows_path(str(folder), remove)
+    if not remove and folder in map(Path, os.get_exec_path()):
+        return None
     shell = Path(os.environ.get("SHELL", "")).name
     default = ".bash_profile" if sys.platform == "darwin" else ".bashrc"
     profile = {"zsh": ".zshrc", "bash": default, "fish": ".config/fish/config.fish"}.get(shell, ".profile")

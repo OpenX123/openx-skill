@@ -163,6 +163,7 @@ def main():
         version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
         parser.add_argument("-v", "--version", action="version", version="OpenX " + version)
         parser.add_argument("--channel", choices=["stable", "latest"], help="最新正式版或 main 分支")
+        parser.add_argument("--migrate-links", action="store_true", help="确认将已核验的开发链接迁移为副本")
 
     parser.add_argument("action", nargs="?", default="install",
                         choices=["install", "doctor", "update", "uninstall", "schedule", "unschedule"])
@@ -177,6 +178,8 @@ def main():
         parser.error("需要 Python 3.11 或更高版本")
     if github and args.channel and args.action not in ("install", "update"):
         parser.error("请在 install 或 update 时选择渠道")
+    if github and args.migrate_links and (args.action != "install" or args.scheduled):
+        parser.error("--migrate-links 仅用于主动安装")
     if args.action == "update" and args.mode:
         parser.error("更新保留原安装方式，切换模式请使用 install")
     try:

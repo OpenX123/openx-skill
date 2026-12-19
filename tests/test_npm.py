@@ -53,6 +53,24 @@ class Npm(unittest.TestCase):
         return self.cmd(self.home / ".local/bin" / ("openx.cmd" if os.name == "nt" else "openx"),
                         *args, ok=ok)
 
+    def test_migrate_links(self):
+        self.pack()
+        self.cmd(sys.executable, "-B", "-X", "utf8", ROOT / "scripts/setup.py", "--mode", "link",
+                 "--client", "codex", "--client", "claude", "--no-hook", "--home", self.home)
+        manifests = [self.home / name / "skills/.openx-install.json" for name in (".agents", ".claude")]
+        before = [path.read_bytes() for path in manifests]
+        self.assertIn("--migrate-links", self.cli("--no-hook", ok=False))
+        self.assertEqual(before, [path.read_bytes() for path in manifests])
+        self.assertIn("备份", self.cli("--no-hook", "--migrate-links"))
+        backups = (self.home / ".config/openx").glob("migration-*/*.json")
+        self.assertCountEqual(before, [path.read_bytes() for path in backups])
+        for path in manifests:
+            records = json.loads(path.read_bytes())
+            self.assertEqual(len(records), 16)
+            self.assertTrue(all(item["mode"] == "copy" and item["github"] for item in records.values()))
+        self.assertEqual(self.installed("doctor").count("16/16"), 2)
+        self.installed("uninstall")
+
     def test_pack_and_lifecycle(self):
         data = self.pack()
         files = {item["path"] for item in data["files"]}
