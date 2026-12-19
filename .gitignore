@@ -6,5 +6,7 @@
 /.openx/scratch/
 /.openx/cache/
 /.output/
+/node_modules/
+/openx-skill-*.tgz
 __pycache__/
 *.pyc

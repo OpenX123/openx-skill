@@ -87,6 +87,9 @@ def report():
                         check_skill(path, distributed=True)
                         installed += 1
                 print(f"{root} · 已登记并校验 {installed}/{len(skills)}")
+                versions = sorted({entry["npm"] for entry in records.values() if entry.get("npm")})
+                if versions:
+                    print("已安装的 npm 版本 ·", "、".join(versions))
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
             print("安装异常 ·", exc)
             ready = False

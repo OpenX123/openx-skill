@@ -1,0 +1,32 @@
+{
+  "name": "openx-skill",
+  "version": "1.1.0",
+  "description": "为 Codex、Claude Code 和 Cursor 安装 16 个中文开发技能，支持跨平台更新和 Git 推送前检查。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenX123/openx-skill.git"
+  },
+  "homepage": "https://github.com/OpenX123/openx-skill#readme",
+  "bin": {
+    "openx-skill": "bin/openx-skill.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/openx-skill.cjs",
+    "adapters/clients.json",
+    "requirements.txt",
+    "scripts/*.py",
+    "skills/*/SKILL.md",
+    "skills/*/agents/openai.yaml",
+    "skills/*/references/*.md",
+    "skills/*/assets/*.md",
+    "skills/*/scripts/*.py"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

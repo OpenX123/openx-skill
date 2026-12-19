@@ -1,0 +1,55 @@
+name: Publish OpenX Skills
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency: npm-publish-openx-skill
+
+jobs:
+  test:
+    if: ${{ !github.event.release.prerelease }}
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check release tag and build the public tarball
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          npm pack --ignore-scripts --json > "$RUNNER_TEMP/openx-pack.json"
+      - name: Check for a previously published identical version
+        id: registry
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync, appendFileSync} from 'node:fs';
+          const [pkg] = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/openx-pack.json'));
+          if (pkg.name !== 'openx-skill' || !/^\d+\.\d+\.\d+$/.test(pkg.version)) throw Error('Invalid package');
+          const res = await fetch('https://registry.npmjs.org/openx-skill/' + pkg.version);
+          if (res.status === 404) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'tarball=' + pkg.filename + '\n');
+          } else if (res.ok && (await res.json()).dist.integrity === pkg.integrity) {
+            console.log('Identical package already published');
+          } else {
+            throw Error('Registry error or published version differs from this release');
+          }
+          JS
+      - name: Publish via npm trusted publishing
+        if: steps.registry.outputs.tarball
+        env:
+          TARBALL: ${{ steps.registry.outputs.tarball }}
+        run: npm publish "$TARBALL" --ignore-scripts --provenance --access public --registry=https://registry.npmjs.org/

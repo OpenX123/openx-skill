@@ -1,4 +1,4 @@
-"""将已登记的克隆交给当前用户的系统定时器。安装和推送均不注册任务。"""
+"""将已登记的克隆或 npm 安装交给当前用户的系统定时器。安装和推送均不注册任务。"""
 import hashlib
 import os
 from pathlib import Path
@@ -10,7 +10,14 @@ import sys
 from doctor import ROOT
 
 
-def description():
+def description(npm=False):
+    if npm:
+        node = Path(os.environ.get("OPENX_NODE", ""))
+        cli = Path(os.environ.get("OPENX_NPX") or shutil.which("npx") or "").resolve()
+        if not node.is_absolute() or not node.is_file() or cli.name != "npx-cli.js" or not cli.is_file():
+            raise ValueError("未找到系统 npx，请使用 npx openx-skill@latest 调用定时任务")
+        return "openx-update-npm", [str(node), str(cli), "--yes", "--prefer-online",
+                                    "--registry=https://registry.npmjs.org/", "openx-skill@latest", "update"]
     name = "openx-update-" + hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:12]
     command = [sys.executable, "-B", "-X", "utf8", str(ROOT / "scripts/setup.py"), "update", "--scheduled"]
     return name, command
@@ -42,11 +49,18 @@ if ($env:OX_REMOVE -eq 'yes') {
 
 
 def units(name, argv, mac):
+    npm = name == "openx-update-npm"
+    if npm:
+        # 系统定时器没有用户终端的 PATH。仅保留本次找到的运行工具目录。
+        dirs = [Path(argv[0]).parent, Path(sys.executable).parent,
+                Path(shutil.which("git") or "/usr/bin/git").parent]
+        path_env = ":".join(dict.fromkeys([*(str(p) for p in dirs), "/opt/homebrew/bin",
+                                           "/usr/local/bin", "/usr/bin", "/bin"]))
     if mac:
         path = Path.home() / "Library/LaunchAgents" / (name + ".plist")
         git_dir = str(Path(shutil.which("git") or "/usr/bin/git").parent)
         return {path: plistlib.dumps(dict(Label=name, ProgramArguments=argv,
-                    EnvironmentVariables={"PATH": git_dir + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"},
+                    EnvironmentVariables={"PATH": path_env if npm else git_dir + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"},
                     StartCalendarInterval={"Hour": 10, "Minute": 0}))}
     folder = Path.home() / ".config/systemd/user"
     def quote(arg):
@@ -54,13 +68,15 @@ def units(name, argv, mac):
             raise ValueError("定时器路径含换行")
         return '"' + arg.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"'
     exec_line = " ".join(map(quote, argv))
+    if npm:
+        exec_line = quote("/usr/bin/env") + " " + quote("PATH=" + path_env) + " " + exec_line
     return {folder / (name + ".service"): f"[Service]\nType=oneshot\nExecStart={exec_line}\n".encode(),
             folder / (name + ".timer"): b"[Timer]\nOnCalendar=*-*-* 10:00:00\nPersistent=true\n"
                                          b"[Install]\nWantedBy=timers.target\n"}
 
 
-def configure(remove):
-    name, command = description()
+def configure(remove, npm=False):
+    name, command = description(npm)
     if os.name == "nt":
         windows(name, command, remove)
     else:

@@ -71,7 +71,7 @@ def ownership(path, entry):
                 and digest(path) == entry["sha256"], path, "副本有本地修改，保留原状")
 
 
-def deploy(action, roots, names, mode="link", source=SOURCE, finish=None):
+def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, npm_version=None, npm_hook=False):
     """预检整个批次，准备同卷临时目录，任一替换失败时回退所有已替换项。"""
     plans = []
     for root in sorted(set(p.resolve() for p in roots)):
@@ -89,6 +89,10 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None):
             old = records.get(name)
             if action in ("update", "remove", "status") and old is None:
                 continue
+            if npm_version and old:
+                if action != "install" and not old.get("npm"):
+                    continue
+                require(old["mode"] == "copy", target, "保留开发链接，请先用原安装器切换成副本")
             if old is not None or os.path.lexists(target):
                 ownership(target, old)
             desired = (mode or (old["mode"] if old else "copy")) if action == "install" else old["mode"]
@@ -124,6 +128,8 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None):
                     else:
                         copy_skill(src, stage)
                         records[name] = {"mode": "copy", "sha256": digest(stage)}
+                        if npm_version:
+                            records[name].update(npm=npm_version, npmHook=npm_hook)
                     check_skill(stage, distributed=True)
                 swaps.append((root / name, stage, action == "remove"))
             record = work / manifest.name

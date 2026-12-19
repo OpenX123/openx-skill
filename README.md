@@ -4,9 +4,35 @@
 
 ## 一键安装
 
+### 用 npx 安装
+
+Windows、macOS 和 Linux 都可以在任意目录执行下面的命令。需要 Node.js 20 或更高版本（含 npm 和 npx）及 Python 3.11 或更高版本。无需克隆源码。缺少 PyYAML 时会调用 pip 安装到用户独立目录。
+
+```sh
+npx openx-skill@latest
+```
+
+默认安装 16 个技能，检测当前用户的客户端，并在 Git 可用时尝试启用全局推送前检查。只想安装技能就用 `npx openx-skill@latest --no-hook`。关闭并重新打开客户端会话后，通过技能菜单选择 `openx`。
+
+| 用途 | 命令 |
+| --- | --- |
+| 检查环境、安装版本和技能完整性 | `npx openx-skill@latest doctor` |
+| 更新 npm 登记过的副本 | `npx openx-skill@latest update` |
+| 明确指定三个客户端 | `npx openx-skill@latest --client codex --client cursor --client claude` |
+| 每天当地时间 10:00 从 npm 官方源更新 | `npx openx-skill@latest schedule` |
+| 取消定时更新 | `npx openx-skill@latest unschedule` |
+| 卸载 npm 登记的技能 | `npx openx-skill@latest uninstall` |
+
+首次使用时，npx 可能要求确认下载。Windows PowerShell 禁止运行脚本时将 `npx` 换成 `npx.cmd`。镜像尚未同步新版时可使用 `npx --registry=https://registry.npmjs.org/ openx-skill@latest`。可以用 `--home <绝对路径>` 测试隔离安装，这种模式不会注册或移除系统定时任务。
+
+- **安装和迁移**。npx 使用独立副本，清理 npm 缓存不影响已安装的技能。原 OpenX 安装器登记的未改动副本可以重新执行安装迁移到 npm。先用原入口关闭旧的定时任务。开发链接需要先切换为副本。其他工具（如 `npx skills`）安装的同名技能应先用原工具管理，OpenX 会保留它们并提示冲突。
+- **更新和卸载**。`@latest` 由 npx 解析，安装器只使用这次下载的包。定时更新须单独启用，需要系统 Node 和 npm 路径保持有效，升级或移动 Node 前先取消任务。卸载最后一组 npm 技能时会取消 npm 定时任务，并移除本次安装创建的推送检查。单独安装的已有钩子会保留。修改过的技能不会被强制覆盖。
+
+### 从 ZIP 或 Git 安装
+
 首次使用，下载并解压[跨平台安装包](https://github.com/OpenX123/openx-skill/releases/latest/download/openx-installer.zip)，进入含 `install.ps1` 和 `install.sh` 的目录。只想手动挑选技能，可以下载[独立技能包](https://github.com/OpenX123/openx-skill/releases/latest/download/openx-skills.zip)。[发布页](https://github.com/OpenX123/openx-skill/releases/latest)提供版本说明和 SHA-256 校验文件。
 
-需要用 `update` 或定时任务跟踪 `main` 分支时，直接克隆仓库。
+想跟踪 `main` 分支而非 npm 发布版本时，直接克隆仓库。
 
 ```sh
 git clone https://github.com/OpenX123/openx-skill.git
@@ -31,6 +57,8 @@ cd openx-skill
 - **已有文件保护**。新安装默认使用独立副本，解压目录可以移动。已有安装保留原方式。固定开发目录可指定 `--mode link`。同名文件、被改过的副本或钩子会被保留。传 `--home 绝对路径` 可在临时用户目录隔离测试技能、依赖和 Git 配置。
 
 ## 统一更新
+
+使用 npx 的电脑按[上表](#用-npx-安装)更新到 npm 发布版。下文的跟踪分支和快进规则适用于 Git 克隆。
 
 每台电脑克隆同一可信仓库并跟踪同一发布分支。首次安装后，`update` 检查源码工作区，获取跟踪分支，只接受快进，重新运行新版本的管理脚本，同步登记过的技能和已启用的全局钩子。未提交、分叉、领先和网络错误会中止远端更新。Git 快进和客户端部署分两步进行，部署失败会回滚这一批客户端变更，保留已快进的源码供检查。ZIP 和无跟踪分支的目录只从当前本地文件更新。使用 ZIP 时，在新版解压目录执行 `update --local` 即可。
 
@@ -146,7 +174,13 @@ python scripts/openx.py pack --installer .output/openx-installer.zip
 
 以上命令生成的两个压缩包都在根目录附带 `LICENSE`。带安装器的包包含技能源码、客户端映射和安装工具，使用上面的一键安装命令。独立技能包将已适配客户端的技能放在 `skills/` 下。解压后将需要的技能子目录放入目标客户端的技能父目录，保留同名项并先检查归属。手动解压不会登记到安装器，后续需自行管理。打包命令拒绝覆盖同名压缩包。
 
-仓库的 [GitHub Actions 工作流](.github/workflows/test.yml) 在推送、拉取请求和手动运行时，分别在 Windows、macOS、Linux 上执行目录校验、回归测试和两种打包检查。测试使用临时用户和本地裸仓库，避免影响开发机的 Git 配置。
+仓库的 [GitHub Actions 工作流](.github/workflows/test.yml) 在推送、拉取请求和手动运行时，分别在 Windows、macOS、Linux 上执行目录校验、回归测试和两种打包检查。测试使用临时用户和本地裸仓库，避免影响开发机的 Git 配置。安装了 Node.js 和 npm 时，回归测试还会通过 `npm pack` 构建真实的 tar 包，并用离线 npx 验证升级、卸载和本地修改保护。
+
+### npm 发布
+
+维护者发布稳定版时先更新 `package.json` 的版本并运行回归测试。GitHub Release 的标签必须为 `v` 加相同的版本号。[发布工作流](.github/workflows/publish.yml) 跳过预发布版本，在三平台测试通过后用 npm 可信发布上传。相同版本已存在时，只有内容摘要一致才会跳过。
+
+首次发布需要先在 npm 官方源创建包，然后为 `OpenX123/openx-skill` 的 `publish.yml` 配置 GitHub Actions 可信发布并允许 `npm publish`。工作流通过 OIDC 获取短期权限，无需在仓库保存 npm 令牌。
 
 另有可选的[真实会话抽测](tests/live_triggers.py)，需要已登录的客户端，会消耗模型额度。它使用独立临时仓库，通过客户端事件检查技能选择、工具使用、耗时、输出词元和文件结果。`copy` 和 `typo` 会在临时仓库做有限的复制或编辑。自然语言专项未观测到预期技能、发生意外行为或测试受阻均返回非零退出码。点名加载可能没有独立的工具事件，要结合响应核对。
 
