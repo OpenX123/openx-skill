@@ -38,7 +38,8 @@ def pack(items, path, installer=False):
     if installer:
         extras.extend(["install.sh", "install.ps1", "requirements.txt", "README.md", "adapters/clients.json",
                        "scripts/openx.py", "scripts/catalog.py", "scripts/install.py", "scripts/setup.py",
-                       "scripts/doctor.py", "scripts/schedule.py"])
+                       "scripts/doctor.py", "scripts/schedule.py", "scripts/manager.py",
+                       "scripts/github_source.py", "scripts/launcher.py", "package.json"])
     for name in extras:
         file = ROOT / name
         if not file.is_file() or link(file) or not file.resolve().is_relative_to(ROOT):

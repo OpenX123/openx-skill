@@ -47,14 +47,19 @@ class Npm(unittest.TestCase):
 
     def cli(self, *args, ok=True):
         return self.cmd(NPX, "--offline", "--yes", "--package=" + str(self.package), "--",
-                        "openx-skill", *args, "--home", self.home, ok=ok)
+                        "openx-skill", *args, "--local", "--home", self.home, ok=ok)
+
+    def installed(self, *args, ok=True):
+        return self.cmd(self.home / ".local/bin" / ("openx.cmd" if os.name == "nt" else "openx"),
+                        *args, ok=ok)
 
     def test_pack_and_lifecycle(self):
         data = self.pack()
         files = {item["path"] for item in data["files"]}
         expected = {"LICENSE", "README.md", "package.json", "adapters/clients.json",
                     "requirements.txt", "bin/openx-skill.cjs"}
-        expected.update(f"scripts/{s}.py" for s in ("setup", "openx", "catalog", "doctor", "install", "schedule"))
+        expected.update(f"scripts/{s}.py" for s in ("setup", "openx", "catalog", "doctor", "install",
+                                          "schedule", "manager", "github_source", "launcher"))
         for pattern in ("*/SKILL.md", "*/agents/openai.yaml", "*/scripts/*.py", "*/assets/*.md", "*/references/*.md"):
             expected.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "skills").glob(pattern))
         self.assertEqual(files, expected)
@@ -64,7 +69,11 @@ class Npm(unittest.TestCase):
         self.cli("--client", "codex", "--client", "cursor", "--client", "claude")
         runtime = self.home / ".config/openx/git/prepush.py"
         self.assertTrue(runtime.is_file())
-        self.assertEqual(self.cli("doctor").count("16/16"), 2)
+        # 清空 npx 缓存之后，本地管理器仍应工作。
+        shutil.rmtree(self.tmp / "cache")
+        self.assertEqual(self.installed("doctor").count("16/16"), 2)
+        self.assertIn(data["version"], self.installed("--version"))
+        self.assertIn("定时任务", self.installed("schedule", ok=False))
         self.assertIn("缓存", self.cli("--mode", "link", ok=False))
         for name in (".agents", ".claude"):
             folder = self.home / name / "skills"
@@ -72,10 +81,12 @@ class Npm(unittest.TestCase):
             self.assertEqual(len(docs), 16)
             self.assertEqual(sum("disable-model-invocation: true" in f.read_text("utf8") for f in docs), 9)
             self.assertTrue(all(not f.parent.is_symlink() for f in docs))
-        self.cli("uninstall", "--client", "claude")
+        self.installed("uninstall", "--client", "claude")
         self.assertTrue(runtime.is_file())
         self.assertFalse((self.home / ".claude/skills/openx").exists())
-        self.cli("uninstall")
+        self.installed("uninstall")
+        self.assertFalse((self.home / ".config/openx/cli").exists())
+        self.assertFalse(list((self.home / ".local/bin").glob("openx*")))
         self.assertFalse(runtime.exists())
         self.assertFalse((self.home / ".agents/skills/openx").exists())
         self.assertIn("无需卸载", self.cli("uninstall"))
@@ -131,23 +142,21 @@ class Npm(unittest.TestCase):
         self.cli("uninstall")
         self.assertTrue((self.home / ".config/openx/git/prepush.py").is_file())
 
-    def test_schedule_uses_system_npx(self):
-        node = shutil.which("node")
-        cli = self.tmp / "Node 安装" / "npx-cli.js"
-        cli.parent.mkdir()
-        cli.touch()
-        with patch.dict(os.environ, OPENX_NODE=node, OPENX_NPX=str(cli)):
-            name, cmd = schedule.description(npm=True)
-        self.assertEqual(name, "openx-update-npm")
-        self.assertEqual(cmd[:2], [node, str(cli.resolve())])
-        self.assertEqual(cmd[-2:], ["openx-skill@latest", "update"])
+    def test_schedule_uses_installed_manager(self):
+        with patch.object(Path, "home", return_value=self.home):
+            name, cmd = schedule.description(github=True)
+        self.assertTrue(name.startswith("openx-github-"))
+        self.assertEqual(cmd[0], sys.executable)
+        self.assertIn(str(self.home / ".config/openx/cli/app/scripts/setup.py"), cmd)
+        self.assertEqual(cmd[-3:], ["--github", "update", "--scheduled"])
+        self.assertNotIn("npx", " ".join(cmd))
         plist, = schedule.units(name, cmd, True).values()
         self.assertEqual(plistlib.loads(plist)["ProgramArguments"], cmd)
         service, timer = schedule.units(name, cmd, False).values()
-        self.assertIn(b"openx-skill@latest", service)
+        self.assertIn(b"--github", service)
         self.assertIn(b"10:00:00", timer)
         with patch.object(schedule, "run") as run:
             schedule.windows(name, cmd, False)
             env = run.call_args.kwargs["env"]
-            self.assertEqual(env["OX_PY"], node)
+            self.assertEqual(env["OX_PY"], sys.executable)
             self.assertEqual(env["OX_ARGS"], subprocess.list2cmdline(cmd[1:]))

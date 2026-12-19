@@ -42,8 +42,8 @@ def targets(clients):
     return {Path.home() / CLIENTS[c] for c in clients}
 
 
-def hook(action):
-    cmd = [sys.executable, "-ISB", "-X", "utf8", str(CHECK), "--" + action + "-global"]
+def hook(action, script=CHECK):
+    cmd = [sys.executable, "-ISB", "-X", "utf8", str(script), "--" + action + "-global"]
     result = subprocess.run(cmd, capture_output=True, encoding="utf8", errors="replace", timeout=12)
     if result.returncode:
         raise ValueError(result.stderr.strip() or "推送检查配置失败")
@@ -87,9 +87,9 @@ def report():
                         check_skill(path, distributed=True)
                         installed += 1
                 print(f"{root} · 已登记并校验 {installed}/{len(skills)}")
-                versions = sorted({entry["npm"] for entry in records.values() if entry.get("npm")})
+                versions = sorted({entry["github"] for entry in records.values() if entry.get("github")})
                 if versions:
-                    print("已安装的 npm 版本 ·", "、".join(versions))
+                    print("已安装的 GitHub 版本 ·", "、".join(versions))
         except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
             print("安装异常 ·", exc)
             ready = False

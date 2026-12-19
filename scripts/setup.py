@@ -85,18 +85,26 @@ def refresh(required=False):
     return True
 
 
-def npm_installs():
-    """只有经过 npm 入口登记的副本才参与 npm 更新和卸载。"""
-    result = {}
-    for root in registered():
-        manifest = root / ".openx-install.json"
-        entries = json.loads(manifest.read_text(encoding="utf8"))
-        if not isinstance(entries, dict) or not all(isinstance(item, dict) for item in entries.values()):
-            raise ValueError(f"登记格式无效，保留原状 {manifest}")
-        owned = [entry for entry in entries.values() if entry.get("npm")]
-        if owned:
-            result[root] = owned
-    return result
+def select_roots(args):
+    if args.client:
+        return targets(args.client)
+    if args.action == "update":
+        return registered()
+    roots = targets(detected()) | registered()
+    if not roots:
+        print("未检测到客户端，准备两个标准技能目录")
+        roots = targets(CLIENTS)
+    return roots
+
+
+def check_duplicates(roots, items):
+    for root in roots:
+        if root.parent.name == ".agents":
+            for other in (".codex", ".cursor"):
+                for name in items:
+                    old = Path.home() / other / "skills" / name
+                    if os.path.lexists(old) and old.parent.resolve() != root.resolve():
+                        raise ValueError(f"其他发现目录存在同名技能，保留原状 {old}")
 
 
 def run(args):
@@ -104,50 +112,26 @@ def run(args):
         home = str(args.home.expanduser().resolve())
         os.environ.update(HOME=home, USERPROFILE=home, GIT_CONFIG_GLOBAL=str(Path(home) / ".gitconfig"),
                           GIT_CONFIG_NOSYSTEM="1", XDG_CONFIG_HOME=str(Path(home) / ".config"))
-    npm = os.environ.get("OPENX_NPM_VERSION")
-    if npm:
-        print("OpenX Skills · npm", npm, flush=True)
-        if args.mode == "link":
-            raise ValueError("npm 缓存不能作为长期链接源，请使用默认的副本安装")
+    if args.github:
+        import manager
+        return manager.run(args)
     if args.action == "doctor":
         return report()
-    installs = npm_installs() if npm else {}
     if args.action in ("schedule", "unschedule"):
         if args.home or args.no_hook or args.client or args.mode or args.local:
             raise ValueError("定时任务仅管理当前用户已登记的安装")
-        if args.action == "schedule":
-            if npm and not installs:
-                raise ValueError("请先用 npx openx-skill@latest 安装，再启用定时更新")
-            if not npm and (not upstream() or not registered()):
-                raise ValueError("请先从有跟踪分支的 OpenX 克隆完成安装，再启用定时更新")
+        if args.action == "schedule" and (not upstream() or not registered()):
+            raise ValueError("请先从有跟踪分支的 OpenX 克隆完成安装，再启用定时更新")
         from schedule import configure
-        return configure(args.action == "unschedule", npm=bool(npm))
+        return configure(args.action == "unschedule")
     updating = args.action == "update"
-    removing = args.action == "uninstall"
-    if removing and not npm:
-        raise ValueError("请从 npm 入口卸载，或使用 scripts/openx.py remove 移除指定技能")
-    if updating and not npm and not args.local and refresh(args.scheduled):
+    if args.action == "uninstall":
+        raise ValueError("请使用 openx uninstall 或 scripts/openx.py remove 移除指定技能")
+    if updating and not args.local and refresh(args.scheduled):
         # 更新器本身也可能发生变化，快进后用同一 Python 重启一次。
         return subprocess.call([sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()),
                                 *sys.argv[1:], "--local"])
-    if npm and (updating or removing):
-        roots = set(installs)
-        if args.client:
-            roots &= targets(args.client)
-        if not roots:
-            if removing:
-                print("没有 npm 登记的技能，无需卸载")
-                return
-            raise ValueError("没有 npm 登记的安装，请先运行 npx openx-skill@latest")
-    elif args.client:
-        roots = targets(args.client)
-    elif updating:
-        roots = registered()
-    else:
-        roots = targets(detected()) | registered()
-        if not roots:
-            print("未检测到客户端，准备两个标准技能目录")
-            roots = targets(CLIENTS)
+    roots = select_roots(args)
     if not roots:
         raise ValueError("没有已登记的安装，请先运行安装入口")
     ensure_yaml()
@@ -157,47 +141,29 @@ def run(args):
         items = catalog()
     except yaml.YAMLError as exc:
         raise ValueError(f"技能元数据格式错误 · {exc}") from exc
-    owns_hook = any(entry.get("npmHook") for entries in installs.values() for entry in entries)
-    if removing:
-        if owns_hook and not args.no_hook and not set(installs) - roots:
-            hook("check")
-
-        def cleanup():
-            if set(installs) - roots:
-                return
-            if not args.home:
-                from schedule import configure
-                configure(True, npm=True)
-            if owns_hook and not args.no_hook:
-                hook("uninstall")
-
-        deploy("remove", roots, items, finish=cleanup, npm_version=npm)
-        return
     if not updating:
-        for root in roots:
-            if root.parent.name == ".agents":
-                for other in (".codex", ".cursor"):
-                    for name in items:
-                        old = Path.home() / other / "skills" / name
-                        if os.path.lexists(old) and old.parent.resolve() != root.resolve():
-                            raise ValueError(f"其他发现目录存在同名技能，保留原状 {old}")
+        check_duplicates(roots, items)
     manage = not args.no_hook and shutil.which("git")
     if manage:
         status = hook("check")
-        if npm and not updating and "未安装" in status:
-            owns_hook = True
         if updating and "未安装" in status:
             manage = False
     elif not args.no_hook:
         print("未检测到 Git，本次只安装技能")
     deploy("update" if updating else "install", roots, items, mode=args.mode,
-           npm_version=npm, npm_hook=owns_hook,
            finish=(lambda: hook("install")) if manage else None)
     print("完成 · 技能已校验，客户端请在新会话使用")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    github = "--github" in sys.argv[1:]
+    parser = argparse.ArgumentParser(prog="openx" if github else None, description=__doc__)
+    parser.add_argument("--github", action="store_true", help=argparse.SUPPRESS)
+    if github:
+        version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]
+        parser.add_argument("-v", "--version", action="version", version="OpenX " + version)
+        parser.add_argument("--channel", choices=["stable", "latest"], help="最新正式版或 main 分支")
+
     parser.add_argument("action", nargs="?", default="install",
                         choices=["install", "doctor", "update", "uninstall", "schedule", "unschedule"])
     parser.add_argument("--client", choices=CLIENTS, action="append", help="指定客户端，可重复")
@@ -209,6 +175,8 @@ def main():
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         parser.error("需要 Python 3.11 或更高版本")
+    if github and args.channel and args.action not in ("install", "update"):
+        parser.error("请在 install 或 update 时选择渠道")
     if args.action == "update" and args.mode:
         parser.error("更新保留原安装方式，切换模式请使用 install")
     try:
