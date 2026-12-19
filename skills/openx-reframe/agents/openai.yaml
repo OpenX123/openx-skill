@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 术语提炼"
+  display_name: "openx-reframe"
   short_description: "点名要求提炼专业术语并改写需求时使用。查询一个词的含义时直接解释即可。"
   default_prompt: "使用 $openx-reframe 帮我完成术语提炼，请用中文说明结果。"
 policy:

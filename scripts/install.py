@@ -11,6 +11,10 @@ import tempfile
 
 from catalog import ROOT, SOURCE, allow_implicit, check_skill, require
 
+RENAMED = {"openx-correct": "openx-debug"}
+# v1.2.2 的 skills/ 全目录，统一换行和排序后校验，允许未修改的旧开发链接迁移。
+LEGACY_SKILLS = "5d69353ab335aca0840c7cb710e4bd845319de99777001fd5031f260d006cc99"
+
 
 def link(path):
     return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0)
@@ -19,7 +23,8 @@ def link(path):
 
 def digest(folder, *, normalize=False):
     h = hashlib.sha256()
-    for path in sorted(folder.rglob("*")):
+    order = (lambda p: p.relative_to(folder).as_posix()) if normalize else None
+    for path in sorted(folder.rglob("*"), key=order):
         require(not link(path), path, "包内含链接，拒绝递归处理")
         h.update(path.relative_to(folder).as_posix().encode() + b"\0")
         if path.is_file():
@@ -78,6 +83,7 @@ def ownership(path, entry):
 def development_links(roots, reference=SOURCE):
     """仅识别安装器登记的原始技能和按摘要生成的适配缓存。"""
     snapshots = {}
+    verified_legacy = set()
     for root in sorted({p.resolve() for p in roots}):
         manifest = root / ".openx-install.json"
         if not os.path.lexists(manifest):
@@ -91,7 +97,8 @@ def development_links(roots, reference=SOURCE):
             require(isinstance(entry, dict), manifest, "登记格式无效")
             if entry.get("mode") != "link":
                 continue
-            require(name.startswith("openx") and Path(name).name == name and (reference / name).is_dir(),
+            current = RENAMED.get(name, name)
+            require(name.startswith("openx") and Path(name).name == name and (reference / current).is_dir(),
                     manifest, "未知开发链接，保留原状")
             path = root / name
             ownership(path, entry)
@@ -104,9 +111,17 @@ def development_links(roots, reference=SOURCE):
                 base = base.parents[2]
             require(target.name == name and (base / "scripts/install.py").is_file()
                     and (base / "adapters/clients.json").is_file(), path, "无法确认开发链接来源")
-            dev = base / "skills" / name
+            legacy = base / "skills"
+            if (legacy / "openx-correct").is_dir():
+                if legacy not in verified_legacy:
+                    require(legacy.resolve() == legacy and digest(legacy, normalize=True) == LEGACY_SKILLS,
+                            path, "旧开发源码有差异，请检查本地修改，保留原状")
+                    verified_legacy.add(legacy)
+                names.append(name)
+                continue
+            dev = base / "skills" / current
             require(dev.is_dir() and dev.resolve() == dev
-                    and digest(dev, normalize=True) == digest(reference / name, normalize=True),
+                    and digest(dev, normalize=True) == digest(reference / current, normalize=True),
                     path, "开发源码与安装器不同，请检查本地修改，保留原状")
             names.append(name)
         if names:
@@ -147,11 +162,31 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             records = json.loads(manifest.read_text(encoding="utf-8"))
             require(isinstance(records, dict), manifest, "登记格式无效")
         selected = []
+        # 旧入口与新入口在同一批次替换，激活失败时连同登记文件一起恢复。
+        renamed = {}
+        if action in ("install", "update"):
+            for previous, current in RENAMED.items():
+                if current not in names or previous not in records:
+                    continue
+                entry = records[previous]
+                if github_version and action == "update" and not (entry.get("github") or entry.get("npm")):
+                    continue
+                require(current not in records, root / current, "新旧名称同时登记，请核实归属，保留原状")
+                ownership(root / previous, entry)
+                if entry["mode"] == "link":
+                    target = (root / previous).resolve()
+                    require(target.name == previous and target.parent.parent.name == "linked"
+                            and digest(target) == target.parent.name, target, "旧链接缓存有变化，保留原状")
+                    if github_version:
+                        require(migration and manifest in migration and previous in migration[manifest][1],
+                                target, "开发链接未确认，保留原状")
+                renamed[current] = entry
+                selected.append((previous, None))
         for name in sorted(set(names)):
             require(Path(name).name == name and name.startswith("openx"), name, "无效路径")
             target = root / name
             old = records.get(name)
-            if action in ("update", "remove", "status") and old is None:
+            if action in ("update", "remove", "status") and old is None and name not in renamed:
                 continue
             if github_version and old:
                 if action != "install" and not (old.get("github") or old.get("npm")):
@@ -161,7 +196,8 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
                             and name in migration[manifest][1], target, "开发链接未确认，保留原状")
             if old is not None or os.path.lexists(target):
                 ownership(target, old)
-            desired = (mode or (old["mode"] if old else "copy")) if action == "install" else old["mode"]
+            prior = old or renamed.get(name)
+            desired = (mode or (prior["mode"] if prior else "copy")) if action == "install" else prior["mode"]
             if action == "status":
                 check_skill(target, distributed=True)
                 print(f"{target}  {desired}  {target.resolve()}")
@@ -181,7 +217,7 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             stack.callback(shutil.rmtree, work)
             for name, desired in selected:
                 stage = work / name
-                if action == "remove":
+                if action == "remove" or desired is None:
                     del records[name]
                 else:
                     src = source / name
@@ -197,13 +233,13 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
                         if github_version:
                             records[name]["github"] = github_version
                     check_skill(stage, distributed=True)
-                swaps.append((root / name, stage, action == "remove"))
+                swaps.append((root / name, stage, action == "remove" or desired is None))
             record = work / manifest.name
             record.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
             swaps.append((manifest, record, not records))
         if migration:
             require(development_links(roots, source) == migration and
-                    all(set(group) <= set(names) for _, group in migration.values()),
+                    all({RENAMED.get(n, n) for n in group} <= set(names) for _, group in migration.values()),
                     "OpenX", "迁移范围或链接已变化，保留原状")
             backup = Path(tempfile.mkdtemp(prefix="migration-", dir=Path.home() / ".config/openx"))
             for index, (manifest, (raw, _)) in enumerate(migration.items()):
@@ -233,4 +269,5 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
                 raise RuntimeError("恢复受阻，保留了 .openx-stage-* 中的备份") from exc
             raise
     for root, _, _, selected in plans:
-        print(f"{root} · {action} 完成，共 {len(selected)} 项")
+        count = sum(desired is not None for _, desired in selected)
+        print(f"{root} · {action} 完成，共 {count} 项")

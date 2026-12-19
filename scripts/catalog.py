@@ -53,7 +53,7 @@ def interface(fields):
     name = fields["name"]
     meta = fields["metadata"]
     return {"interface": {
-        "display_name": "OpenX · " + meta["title"],
+        "display_name": name,
         "short_description": fields["description"],
         "default_prompt": f"使用 ${name} 帮我完成{meta['title']}，请用中文说明结果。"
     }, "policy": {"allow_implicit_invocation": allow_implicit(fields)}}
@@ -66,7 +66,11 @@ def check_skill(folder, distributed=False):
         return fields
     ui = yaml.safe_load(path.read_text(encoding="utf-8"))
     require(isinstance(ui, dict) and isinstance(ui.get("interface"), dict), path, "界面配置格式错误")
-    for key, count in (("display_name", 2), ("short_description", 8), ("default_prompt", 6)):
+    if folder.name.startswith("openx"):
+        require(ui["interface"].get("display_name") == fields["name"], path, "display_name 必须与技能名一致")
+    else:
+        chinese(path, "display_name", ui["interface"].get("display_name"), 2)
+    for key, count in (("short_description", 8), ("default_prompt", 6)):
         chinese(path, key, ui["interface"].get(key), count)
     require(25 <= len(ui["interface"]["short_description"]) <= 64, path, "short_description 需要 25～64 字符")
     if folder.name.startswith("openx"):

@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 测试驱动"
+  display_name: "openx-tdd"
   short_description: "点名要求测试驱动开发时，通过可重复的失败用例修复或实现行为。仅运行测试或解释概念时跳过。"
   default_prompt: "使用 $openx-tdd 帮我完成测试驱动，请用中文说明结果。"
 policy:

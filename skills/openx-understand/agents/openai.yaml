@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 需求复述"
+  display_name: "openx-understand"
   short_description: "点名核对需求理解时，复述预期结果与限制。明确的执行指令、日常问答无需复述。"
   default_prompt: "使用 $openx-understand 帮我完成需求复述，请用中文说明结果。"
 policy:

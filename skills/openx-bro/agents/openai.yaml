@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 说人话"
+  display_name: "openx-bro"
   short_description: "用户明确要求说人话、用大白话重述已有内容时使用。普通提问、翻译或查看进度时跳过。"
   default_prompt: "使用 $openx-bro 帮我完成说人话，请用中文说明结果。"
 policy:

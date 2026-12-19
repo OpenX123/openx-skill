@@ -4,6 +4,8 @@
 
 ## 一键安装
 
+**从 v1.2.2 或更早版本升级**。旧版更新器要求菜单名包含中文，直接执行 `openx update` 会拒绝新的英文名称。请先运行一次 `npx -y github:OpenX123/openx-skill#v1.2.3 --channel stable`，然后用 `openx doctor` 核对并重新打开客户端。此命令会切换到稳定版，跟踪主分支的用户可改用 `--channel latest`。新版会把已登记且未修改的 `openx-correct` 迁移为 `openx-debug`。之后可继续使用 `openx update`。
+
 ### 用 npx 从 GitHub 安装
 
 Windows、macOS 和 Linux 使用同一条命令。首次安装需要 Node.js 20+（含 npx）、Git 和 Python 3.11+。只需能访问公开的 GitHub 仓库，无需手动克隆、登录 npm 或安装全局 npm 包。缺少 PyYAML 时会通过 pip 安装到用户独立目录。
@@ -102,7 +104,7 @@ $openx-bro 刚才到底改好了什么，还有哪些没验证
 | 需求设计 | 计划实施 | 复盘审核 |
 | --- | --- | --- |
 | [需求复述](skills/openx-understand/SKILL.md) | [验证机制](skills/openx-verify/SKILL.md) | [代码审核](skills/openx-review/SKILL.md) |
-| [深度追问](skills/openx-grill/SKILL.md) | [测试驱动](skills/openx-tdd/SKILL.md) | [错误纠正](skills/openx-correct/SKILL.md) |
+| [深度追问](skills/openx-grill/SKILL.md) | [测试驱动](skills/openx-tdd/SKILL.md) | [故障排查](skills/openx-debug/SKILL.md) |
 | [术语提炼](skills/openx-reframe/SKILL.md) | [工作交接](skills/openx-handoff/SKILL.md) | [工作复盘](skills/openx-reflect/SKILL.md) |
 | [需求深化](skills/openx-sharpen/SKILL.md) | [说人话](skills/openx-bro/SKILL.md) | [规则精简](skills/openx-prune/SKILL.md) |
 | [规格编写](skills/openx-spec/SKILL.md) | | [架构改进](skills/openx-architecture/SKILL.md) |
@@ -115,7 +117,7 @@ $openx-bro 刚才到底改好了什么，还有哪些没验证
 | 客户端选择方式 | 入口 | 什么时候用 |
 | --- | --- | --- |
 | 仅点名 | `openx` | 明确希望协调多个步骤。只问方案时停在方案和验收条件 |
-| 仅点名 | `understand`、`reframe`、`sharpen`、`tdd`、`verify`、`correct`、`prune`、`architecture` | 加上 `openx-` 前缀单独调用。总入口在需要时也能直接完成相应的方法，不依赖嵌套调用 |
+| 仅点名 | `understand`、`reframe`、`sharpen`、`tdd`、`verify`、`debug`、`prune`、`architecture` | 加上 `openx-` 前缀单独调用。总入口在需要时也能直接完成相应的方法，不依赖嵌套调用 |
 | 明确意图可自动选择 | `grill`、`spec`、`tickets`、`handoff`、`bro`、`review`、`reflect` | 直接要求深入追问、写规格、拆工单、交接、通俗重述、代码审核、Git 提交或推送前检查、工作复盘 |
 
 [总入口](skills/openx/SKILL.md)按用户要的结果决定何时停止。单项技能完成即停，不自动进入下一阶段。高风险的一行修改只增加针对性的检查。跨模块工作需要协调时才按需加载[复杂任务方法](skills/openx/references/workflow.md)。有授权、明确独立产出、可分离的写入范围且并行或独立复核有实际收益时才考虑多个 Agent。
@@ -184,7 +186,7 @@ python scripts/openx.py remove --all --client codex --client claude
 
 ## 开发与验收
 
-每个入口的 `SKILL.md` 维护中文描述、分组、触发类型及正文。修改后运行以下命令，生成总入口索引和中文展示配置，再执行检查。生成的资源随技能分发，无需安装上游项目。
+每个入口的 `SKILL.md` 维护中文描述、分组、触发类型及正文。菜单显示名与英文技能名一致，例如 `openx-debug`，说明和默认提示使用中文。修改后运行以下命令，生成总入口索引和展示配置，再执行检查。生成的资源随技能分发，无需安装上游项目。
 
 ```powershell
 python scripts/openx.py sync

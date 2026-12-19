@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 代码审核"
+  display_name: "openx-review"
   short_description: "明确要求代码审核、Git 提交或推送时使用。提交或推送前只做轻量检查。查看状态、解释命令和普通修改跳过。"
   default_prompt: "使用 $openx-review 帮我完成代码审核，请用中文说明结果。"
 policy:

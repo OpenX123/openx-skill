@@ -1,6 +1,0 @@
-interface:
-  display_name: "OpenX · 错误纠正"
-  short_description: "点名要求从根源预防同类错误时，找出可执行的约束。普通纠正、单次修复或口头提醒时跳过。"
-  default_prompt: "使用 $openx-correct 帮我完成错误纠正，请用中文说明结果。"
-policy:
-  allow_implicit_invocation: false

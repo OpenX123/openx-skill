@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 工作复盘"
+  display_name: "openx-reflect"
   short_description: "用户明确要求复盘本次协作或提炼开发经验时使用。进度总结、日常纠正或任务结束时不自动复盘。"
   default_prompt: "使用 $openx-reflect 帮我完成工作复盘，请用中文说明结果。"
 policy:

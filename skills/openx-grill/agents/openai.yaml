@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 深度追问"
+  display_name: "openx-grill"
   short_description: "用户明确要求深入追问、分轮访谈或拷问需求时使用。普通咨询、排错和既定方案不启动访谈。"
   default_prompt: "使用 $openx-grill 帮我完成深度追问，请用中文说明结果。"
 policy:

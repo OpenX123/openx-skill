@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 任务拆解"
+  display_name: "openx-tickets"
   short_description: "用户明确要求拆分可验收的开发任务或生成工单时使用。查看清单、执行现有计划时跳过。"
   default_prompt: "使用 $openx-tickets 帮我完成任务拆解，请用中文说明结果。"
 policy:

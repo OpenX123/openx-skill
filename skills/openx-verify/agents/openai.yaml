@@ -1,5 +1,5 @@
 interface:
-  display_name: "OpenX · 验证机制"
+  display_name: "openx-verify"
   short_description: "点名核查真实功能或建立验证技能时，验证结果和副作用。普通改动的简单自检无需启用。"
   default_prompt: "使用 $openx-verify 帮我完成验证机制，请用中文说明结果。"
 policy:

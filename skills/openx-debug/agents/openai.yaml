@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-debug"
+  short_description: "点名排查报错或异常行为时，复现问题、定位根因并验证修复，必要时预防同类错误。普通问答和口头纠正时跳过。"
+  default_prompt: "使用 $openx-debug 帮我完成故障排查，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

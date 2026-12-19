@@ -39,5 +39,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "OpenX Skills $GITHUB_REF_NAME" \
-            --notes '使用 `npx -y github:OpenX123/openx-skill` 安装，已有全局命令的电脑运行 `openx update`。也可下载完整安装包 openx-installer.zip 或独立技能包 openx-skills.zip。' \
+            --notes '菜单使用英文技能名和中文说明。故障排查入口为 openx-debug。从 v1.2.2 及更早版本升级时，请运行一次 `npx -y github:OpenX123/openx-skill#'"$GITHUB_REF_NAME"' --channel stable`，再运行 `openx doctor`。旧更新器会拒绝英文菜单名。' \
             --generate-notes .output/openx-installer.zip .output/openx-skills.zip .output/openx-runtime.json .output/SHA256SUMS.txt

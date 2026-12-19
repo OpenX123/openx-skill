@@ -42,6 +42,8 @@ class OpenX(unittest.TestCase):
     def test_catalog_and_generated_policy(self):
         items = catalog()
         self.assertEqual(len(items), 16)
+        self.assertIn("openx-debug", items)
+        self.assertNotIn("openx-correct", items)
         self.assertEqual({k for k, v in items.items() if v["metadata"]["trigger"] == "intent"}, AUTO)
         self.assertLess(len((SOURCE / "openx/SKILL.md").read_text(encoding="utf-8")), 1300)
         self.assertLess((SOURCE / "openx-bro/SKILL.md").stat().st_size, 1800)
@@ -51,6 +53,8 @@ class OpenX(unittest.TestCase):
         for folder in root.glob("openx*"):
             skill = check_skill(folder, distributed=True)
             ui = yaml.safe_load((folder / "agents/openai.yaml").read_text(encoding="utf-8"))
+            self.assertEqual(ui["interface"]["display_name"], folder.name)
+            self.assertEqual(ui["interface"]["short_description"], skill["description"])
             if ui["policy"]["allow_implicit_invocation"]:
                 codex.add(folder.name)
             if not skill.get("disable-model-invocation"):
@@ -64,6 +68,39 @@ class OpenX(unittest.TestCase):
         self.assertTrue(link(self.dest / "openx"))
         deploy("update", [self.dest], catalog())
         self.assert_balanced(self.dest)
+
+    def test_debug_replaces_only_owned_entry_and_rolls_back(self):
+        old = self.dest / "openx-correct"
+        new = self.dest / "openx-debug"
+        old.mkdir(parents=True)
+        (old / "SKILL.md").write_bytes(b"old")
+        manifest = self.dest / ".openx-install.json"
+        manifest.write_text(json.dumps({old.name: dict(mode="copy", sha256=digest(old), github="v1.2.2")}))
+        saved = manifest.read_bytes()
+
+        def update(finish=None):
+            deploy("update", [self.dest], [new.name], github_version="test", finish=finish)
+
+        def fail():
+            raise RuntimeError("activation")
+
+        with self.assertRaisesRegex(RuntimeError, "activation"):
+            update(fail)
+        self.assertTrue(old.exists())
+        self.assertFalse(new.exists())
+        self.assertEqual(saved, manifest.read_bytes())
+        (old / "SKILL.md").write_bytes(b"edited")
+        with self.assertRaisesRegex(ValueError, "本地修改"):
+            update()
+        (old / "SKILL.md").write_bytes(b"old")
+        new.mkdir()
+        with self.assertRaisesRegex(ValueError, "同名冲突"):
+            update()
+        new.rmdir()
+        update()
+        self.assertFalse(old.exists())
+        self.assertEqual(list(json.loads(manifest.read_bytes())), [new.name])
+        self.assertTrue(check_skill(new, distributed=True)["disable-model-invocation"])
 
     def test_observer_distinguishes_cache_path_from_skill(self):
         item = {"type": "command_execution", "command":
