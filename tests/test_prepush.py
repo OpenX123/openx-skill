@@ -229,3 +229,24 @@ class PrePush(unittest.TestCase):
         for action in ("--install-global", "--uninstall-global"):
             self.assertIn("保留原状", self.check(action, success=False))
             self.assertEqual(self.runtime.read_bytes(), b"changed")
+
+    def test_global_python_aliases_require_same_file(self):
+        # 模拟安装入口用 python3，诊断用 python。只替换配置中记录的解释器路径。
+        entry = ("import runpy, sys\n"
+                 "sys.executable = sys.argv[1]\n"
+                 "sys.argv = sys.argv[2:]\n"
+                 "runpy.run_path(sys.argv[0], run_name='__main__')")
+
+        def via(path, action, **opts):
+            return self.cmd(sys.executable, "-ISB", "-X", "utf8", "-c", entry, path, CHECK, action, **opts)
+
+        python, python3 = self.root / "python", self.root / "python3"
+        python3.touch()
+        python.hardlink_to(python3)
+        via(python3, "--install-global")
+        self.assertIn("已同步", via(python, "--check-global"))
+        python.unlink()
+        python.touch()
+        self.assertIn("保留原状", via(python, "--uninstall-global", success=False))
+        self.assertTrue(self.runtime.exists())
+        via(python3, "--uninstall-global")

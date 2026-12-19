@@ -74,6 +74,16 @@ cat > "$input" || exit 1
     return {**dict.fromkeys(events, forward), "pre-push": push}
 
 
+def hook_commands(target):
+    """安装和诊断可能分别使用 python3 和 python。只接受同目录、同一文件的别名。"""
+    current = Path(sys.executable)
+    names = (current.name, "python3", "python", f"python3.{sys.version_info.minor}")
+    for name in dict.fromkeys(names):
+        exe = current.with_name(name)
+        if exe == current or (exe.is_file() and exe.samefile(current)):
+            yield shlex.join([exe.as_posix(), "-ISB", "-X", "utf8", target.as_posix(), "--hook"])
+
+
 def global_hook(remove, check=False):
     """优先使用具名钩子。只管理本工具登记的配置和内容未变的副本。"""
     import hashlib
@@ -81,13 +91,13 @@ def global_hook(remove, check=False):
 
     target = Path.home() / ".config/openx/git/prepush.py"
     hooks = target.parent / "hooks"
-    command = shlex.join([Path(sys.executable).as_posix(), "-ISB", "-X", "utf8", target.as_posix(), "--hook"])
     key = "hook.openx-prepush"
     cfg = ["config", "--global"]
     paths = git(*cfg, "--includes", "--get-all", "core.hooksPath", codes=(0, 1)).splitlines()
     legacy = paths == [hooks.as_posix()]
     entries = git(*cfg, "--includes", "--get-regexp", r"^hook\.openx-prepush\.", codes=(0, 1)).splitlines()
-    if entries and (legacy or sorted(entries) != [f"{key}.command {command}", f"{key}.event pre-push"]):
+    if entries and (legacy or not any(sorted(entries) == [f"{key}.command {cmd}", f"{key}.event pre-push"]
+                                      for cmd in hook_commands(target))):
         raise ValueError("已有其他或已修改的全局 openx-prepush 配置，保留原状")
     try:
         git("hook", "list", "pre-push", codes=(0, 1))
@@ -100,11 +110,14 @@ def global_hook(remove, check=False):
     effective = git("config", "--get", "core.hooksPath", codes=(0, 1)).rstrip("\n")
     if bridge and not legacy and not remove and (paths or effective):
         raise ValueError("已有 core.hooksPath，保留原状。请升级 Git 或使用 --no-hook 并手动检查")
+    command = next(hook_commands(target))
     files = legacy_files(command) if bridge else {}
     if legacy:
         if (hooks.is_symlink() or not hooks.is_dir() or {p.name for p in hooks.iterdir()} != set(files)
-                or any(p.is_symlink() or not p.is_file() or p.read_bytes() != files[p.name]
-                       or not os.access(p, os.X_OK) for p in hooks.iterdir())):
+                or any(p.is_symlink() or not p.is_file() or not os.access(p, os.X_OK) for p in hooks.iterdir())):
+            raise ValueError(f"兼容钩子有本地变更，保留原状 {hooks}")
+        installed = {p.name: p.read_bytes() for p in hooks.iterdir()}
+        if not any(installed == legacy_files(cmd) for cmd in hook_commands(target)):
             raise ValueError(f"兼容钩子有本地变更，保留原状 {hooks}")
     elif bridge and not remove and os.path.lexists(hooks):
         raise ValueError(f"存在未登记的兼容钩子目录，保留原状 {hooks}")
