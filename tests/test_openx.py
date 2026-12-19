@@ -155,7 +155,8 @@ class OpenX(unittest.TestCase):
         self.run_py(CLI, "pack", path)
         with ZipFile(path) as archive:
             self.assertIsNone(archive.testzip())
-            self.assertTrue(all(x.startswith("skills/openx") for x in archive.namelist()))
+            self.assertEqual(archive.read("LICENSE"), (ROOT / "LICENSE").read_bytes())
+            self.assertTrue(all(x == "LICENSE" or x.startswith("skills/openx") for x in archive.namelist()))
             self.assertFalse(any("__pycache__" in x or ".openx-install" in x for x in archive.namelist()))
             archive.extractall(self.home)
         folders = list(self.dest.iterdir())

@@ -144,7 +144,7 @@ python scripts/openx.py pack .output/openx-skills.zip
 python scripts/openx.py pack --installer .output/openx-installer.zip
 ```
 
-带安装器的包包含技能源码、客户端映射和安装工具，使用上面的一键安装命令。独立技能包只包含 `skills/` 下已适配客户端的发布内容。解压后将需要的技能子目录放入目标客户端的技能父目录，保留同名项并先检查归属。手动解压不会登记到安装器，后续需自行管理。打包命令拒绝覆盖同名压缩包。
+以上命令生成的两个压缩包都在根目录附带 `LICENSE`。带安装器的包包含技能源码、客户端映射和安装工具，使用上面的一键安装命令。独立技能包将已适配客户端的技能放在 `skills/` 下。解压后将需要的技能子目录放入目标客户端的技能父目录，保留同名项并先检查归属。手动解压不会登记到安装器，后续需自行管理。打包命令拒绝覆盖同名压缩包。
 
 仓库的 [GitHub Actions 工作流](.github/workflows/test.yml) 在推送、拉取请求和手动运行时，分别在 Windows、macOS、Linux 上执行目录校验、回归测试和两种打包检查。测试使用临时用户和本地裸仓库，避免影响开发机的 Git 配置。
 
@@ -189,3 +189,7 @@ git clone --depth 1 --sparse https://github.com/cursor/plugins.git references/cu
 git -C references/cursor-plugins sparse-checkout set --no-cone '/pstack/skills/'
 git clone --depth 1 https://github.com/mattpocock/skills.git references/mattpocock-skills
 ```
+
+## 开源协议
+
+OpenX Skills 采用 [MIT 许可证](LICENSE)。本地参考仓库各自遵循其上游许可证。

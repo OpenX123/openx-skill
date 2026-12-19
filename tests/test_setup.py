@@ -48,6 +48,7 @@ class Setup(unittest.TestCase):
         folder = self.tmp / "安装 package"
         with ZipFile(bundle) as archive:
             self.assertIsNone(archive.testzip())
+            self.assertEqual(archive.read("LICENSE"), (ROOT / "LICENSE").read_bytes())
             self.assertFalse(any(s.startswith((".git/", "references/", ".openx/")) for s in archive.namelist()))
             archive.extractall(folder)
         return folder
@@ -98,7 +99,7 @@ class Setup(unittest.TestCase):
             return self.cmd("git", *args, cwd=folder)
         git(self.tmp, "init", "-q", "--bare", "-b", "main", origin)
         git(source, "init", "-q", "-b", "main")
-        git(source, "add", "--", "skills", "scripts", "adapters", "README.md",
+        git(source, "add", "--", "skills", "scripts", "adapters", "README.md", "LICENSE",
             "requirements.txt", "install.sh", "install.ps1")
         git(source, "commit", "-qm", "test: base")
         git(source, "push", "-q", origin, "main")

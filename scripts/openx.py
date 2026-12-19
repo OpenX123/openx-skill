@@ -34,14 +34,16 @@ def pack(items, path, installer=False):
                     and not any(part.startswith(".") or part == "__pycache__" for part in rel.parts)
                     and file.suffix != ".pyc"):
                 files.append((file, f"skills/{name}/{rel.as_posix()}"))
+    extras = ["LICENSE"]
     if installer:
-        for name in ("install.sh", "install.ps1", "requirements.txt", "README.md", "adapters/clients.json",
-                     "scripts/openx.py", "scripts/catalog.py", "scripts/install.py", "scripts/setup.py",
-                     "scripts/doctor.py", "scripts/schedule.py"):
-            file = ROOT / name
-            if not file.is_file() or link(file) or not file.resolve().is_relative_to(ROOT):
-                raise ValueError(f"安装包文件缺失或为链接 {file}")
-            files.append((file, name))
+        extras.extend(["install.sh", "install.ps1", "requirements.txt", "README.md", "adapters/clients.json",
+                       "scripts/openx.py", "scripts/catalog.py", "scripts/install.py", "scripts/setup.py",
+                       "scripts/doctor.py", "scripts/schedule.py"])
+    for name in extras:
+        file = ROOT / name
+        if not file.is_file() or link(file) or not file.resolve().is_relative_to(ROOT):
+            raise ValueError(f"打包文件缺失或为链接 {file}")
+        files.append((file, name))
     with ZipFile(path, "x", compression=ZIP_DEFLATED) as archive:
         for file, target in files:
             archive.write(file, target)
