@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import stat
+import time
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -19,10 +20,10 @@ TOOLS = ("package.json", "requirements.txt", "LICENSE", "adapters/clients.json",
 
 
 def fetch(url):
-    request = Request(url, headers={"User-Agent": "OpenX-Skills"})
     if url.startswith(API + "/"):
-        # 推送或发布后重新验证版本指针，已按提交或标签固定的 ZIP 仍可复用缓存。
-        request.add_header("Cache-Control", "no-cache")
+        # GitHub 的共享缓存可能忽略 no-cache。仅刷新版本指针，ZIP 继续按提交或标签缓存。
+        url += f"?_={int(time.time())}"
+    request = Request(url, headers={"User-Agent": "OpenX-Skills"})
     with urlopen(request, timeout=30) as response:
         if not response.geturl().startswith("https://"):
             raise ValueError("下载地址不是 HTTPS")

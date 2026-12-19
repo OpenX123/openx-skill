@@ -55,10 +55,11 @@ class Github(unittest.TestCase):
         self.enterContext(patch.object(github, "urlopen", self.respond))
 
     def respond(self, request, timeout):
-        url = request.full_url
-        headers = {key.lower(): value for key, value in request.header_items()}
-        expected = "no-cache" if url.startswith(github.API + "/") else None
-        self.assertEqual(headers.get("cache-control"), expected)
+        url, _, query = request.full_url.partition("?")
+        if url.startswith(github.API + "/"):
+            self.assertRegex(query, r"^_=\d+$")
+        else:
+            self.assertFalse(query)
         response = BytesIO(self.fetch(url))
         response.geturl = lambda: url
         return response
