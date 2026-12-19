@@ -1,0 +1,10 @@
+/references/
+/参考.md
+/.openx/handoffs/
+/.openx/reviews/
+/.openx/verification/
+/.openx/scratch/
+/.openx/cache/
+/.output/
+__pycache__/
+*.pyc

@@ -1,0 +1,156 @@
+"""分发到已选目录。仅管理本工具登记且归属未改变的项。"""
+from contextlib import ExitStack
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import tempfile
+
+from catalog import ROOT, SOURCE, allow_implicit, check_skill, require
+
+
+def link(path):
+    return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0)
+                                    & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def digest(folder):
+    h = hashlib.sha256()
+    for path in sorted(folder.rglob("*")):
+        require(not link(path), path, "包内含链接，拒绝递归处理")
+        h.update(path.relative_to(folder).as_posix().encode() + b"\0")
+        if path.is_file():
+            h.update(hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def make_link(source, target):
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(source), str(target))
+    else:
+        target.symlink_to(source, target_is_directory=True)
+
+
+def copy_skill(source, dest):
+    """独立安装直接在目标临时目录适配，避免污染检出和便携包。"""
+    shutil.copytree(source, dest)
+    if not allow_implicit(check_skill(source)):
+        md = dest / "SKILL.md"
+        md.write_text(md.read_text(encoding="utf-8").replace("---\n", "---\ndisable-model-invocation: true\n", 1),
+                      encoding="utf-8")
+
+
+def adapted(source):
+    fields = check_skill(source)
+    if allow_implicit(fields):
+        return source
+    # 客户端读取的开关与 Codex 保持一致。复用同一份不可变的构建结果。
+    cache = ROOT / ".openx/cache/linked"
+    cache.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        work = Path(tmp) / source.name
+        copy_skill(source, work)
+        signature = digest(work)
+        dest = cache / signature / source.name
+        if not dest.exists():
+            dest.parent.mkdir(exist_ok=True)
+            work.rename(dest)
+        require(not link(dest) and digest(dest) == signature, dest, "适配缓存被修改")
+        return dest
+
+
+def ownership(path, entry):
+    require(entry and os.path.lexists(path), path, "未登记、同名冲突或已丢失，保留原状")
+    if entry["mode"] == "link":
+        require(link(path) and str(path.resolve()) == entry["target"], path, "链接已被替换")
+    else:
+        require(entry["mode"] == "copy" and path.is_dir() and not link(path)
+                and digest(path) == entry["sha256"], path, "副本有本地修改，保留原状")
+
+
+def deploy(action, roots, names, mode="link", source=SOURCE, finish=None):
+    """预检整个批次，准备同卷临时目录，任一替换失败时回退所有已替换项。"""
+    plans = []
+    for root in sorted(set(p.resolve() for p in roots)):
+        require(not root.is_relative_to(source.resolve()), root, "不可安装进源码目录")
+        manifest = root / ".openx-install.json"
+        records = {}
+        if os.path.lexists(manifest):
+            require(not link(manifest) and manifest.is_file(), manifest, "登记文件异常")
+            records = json.loads(manifest.read_text(encoding="utf-8"))
+            require(isinstance(records, dict), manifest, "登记格式无效")
+        selected = []
+        for name in sorted(set(names)):
+            require(Path(name).name == name and name.startswith("openx"), name, "无效路径")
+            target = root / name
+            old = records.get(name)
+            if action in ("update", "remove", "status") and old is None:
+                continue
+            if old is not None or os.path.lexists(target):
+                ownership(target, old)
+            desired = (mode or (old["mode"] if old else "copy")) if action == "install" else old["mode"]
+            if action == "status":
+                check_skill(target, distributed=True)
+                print(f"{target}  {desired}  {target.resolve()}")
+            else:
+                selected.append((name, desired))
+        if selected:
+            plans.append((root, manifest, records, selected))
+    if action == "status":
+        return
+    require(plans, "OpenX", "没有匹配的已安装项")
+
+    swaps, applied = [], []
+    with ExitStack() as stack:
+        for root, manifest, records, selected in plans:
+            root.mkdir(parents=True, exist_ok=True)
+            work = Path(tempfile.mkdtemp(prefix=".openx-stage-", dir=root))
+            stack.callback(shutil.rmtree, work)
+            for name, desired in selected:
+                stage = work / name
+                if action == "remove":
+                    del records[name]
+                else:
+                    src = source / name
+                    require(not link(src), src, "源码项不能是外部链接")
+                    digest(src)
+                    if desired == "link":
+                        src = adapted(src).resolve()
+                        make_link(src, stage)
+                        records[name] = {"mode": "link", "target": str(src)}
+                    else:
+                        copy_skill(src, stage)
+                        records[name] = {"mode": "copy", "sha256": digest(stage)}
+                    check_skill(stage, distributed=True)
+                swaps.append((root / name, stage, action == "remove"))
+            record = work / manifest.name
+            record.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+            swaps.append((manifest, record, not records))
+        try:
+            for dest, stage, delete in swaps:
+                backup = stage.with_name("old-" + dest.name)
+                if os.path.lexists(dest):
+                    dest.rename(backup)
+                applied.append((dest, stage, backup))
+                if not delete:
+                    stage.rename(dest)
+                    if dest.name != ".openx-install.json":
+                        check_skill(dest, distributed=True)
+            if finish:
+                finish()
+        except BaseException:
+            try:
+                for dest, stage, backup in reversed(applied):
+                    if os.path.lexists(dest):
+                        dest.rename(stage)
+                    if os.path.lexists(backup):
+                        backup.rename(dest)
+            except BaseException as exc:
+                stack.pop_all()
+                raise RuntimeError("恢复受阻，保留了 .openx-stage-* 中的备份") from exc
+            raise
+    for root, _, _, selected in plans:
+        print(f"{root} · {action} 完成，共 {len(selected)} 项")

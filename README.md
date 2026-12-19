@@ -1,0 +1,191 @@
+# OpenX Skills
+
+用中文梳理需求、开发验证和复盘。一个总入口、15 个独立技能。既可以让 OpenX 选步骤，也可以只点名一个技能办一件事。
+
+## 一键安装
+
+首次使用，下载并解压[跨平台安装包](https://github.com/OpenX123/openx-skill/releases/latest/download/openx-installer.zip)，进入含 `install.ps1` 和 `install.sh` 的目录。只想手动挑选技能，可以下载[独立技能包](https://github.com/OpenX123/openx-skill/releases/latest/download/openx-skills.zip)。[发布页](https://github.com/OpenX123/openx-skill/releases/latest)提供版本说明和 SHA-256 校验文件。
+
+需要用 `update` 或定时任务跟踪 `main` 分支时，直接克隆仓库。
+
+```sh
+git clone https://github.com/OpenX123/openx-skill.git
+cd openx-skill
+```
+
+每台电脑只需给当前用户安装一次。建议使用 Python 3.11 或更新版本和 Git 2.54 或更新版本。安装器会寻找可用的 Python，无法找到时给出提示，不替换系统解释器。默认安装会尝试启用全局 Git 推送前检查，只安装技能时加 `--no-hook`。
+
+| 操作 | Windows PowerShell | macOS / Linux |
+| --- | --- | --- |
+| 安装或重新校验并安装 | `.\install.ps1` | `bash install.sh` |
+| 只读诊断 | `.\install.ps1 doctor` | `bash install.sh doctor` |
+| 从上游更新 | `.\install.ps1 update` | `bash install.sh update` |
+| 只同步本地包 | `.\install.ps1 update --local` | `bash install.sh update --local` |
+| 启用定时更新 | `.\install.ps1 schedule` | `bash install.sh schedule` |
+| 取消定时更新 | `.\install.ps1 unschedule` | `bash install.sh unschedule` |
+
+当系统禁止运行 PowerShell 脚本时，也可以使用 `py -3 -B -X utf8 scripts/setup.py` 加同样的参数。macOS 和 Linux 可使用 `python3 -B -X utf8 scripts/setup.py`。以下说明中的 `python` 指相同的 Python 3.11+ 解释器。
+
+- **客户端与安装位置**。按已登记目录、客户端命令或用户目录选择目标。Codex 和 Cursor 共享 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。没有任何线索时准备两个目录。可显式传 `--client codex --client cursor --client claude` 或选择其中一项。检测到目录只说明可以放置技能，客户端发现和对话调用需在新会话确认。
+- **依赖和权限**。缺少 PyYAML 6.x 时，安装器通过当前 Python 的 pip 将二进制包安装到 `~/.config/openx/deps/` 下的独立目录。离线电脑可提前准备依赖。诊断不写入配置，不安装依赖。没有 Git 时仍能安装技能。只需安装技能可用 `--no-hook`。
+- **已有文件保护**。新安装默认使用独立副本，解压目录可以移动。已有安装保留原方式。固定开发目录可指定 `--mode link`。同名文件、被改过的副本或钩子会被保留。传 `--home 绝对路径` 可在临时用户目录隔离测试技能、依赖和 Git 配置。
+
+## 统一更新
+
+每台电脑克隆同一可信仓库并跟踪同一发布分支。首次安装后，`update` 检查源码工作区，获取跟踪分支，只接受快进，重新运行新版本的管理脚本，同步登记过的技能和已启用的全局钩子。未提交、分叉、领先和网络错误会中止远端更新。Git 快进和客户端部署分两步进行，部署失败会回滚这一批客户端变更，保留已快进的源码供检查。ZIP 和无跟踪分支的目录只从当前本地文件更新。使用 ZIP 时，在新版解压目录执行 `update --local` 即可。
+
+定时更新需显式启用，要求已有安装和跟踪分支。只为信任的仓库启用，因为快进后会执行更新的脚本。每天当地时间 10:00 由 Windows 任务计划程序、macOS 用户 LaunchAgent 或 Linux 的 systemd 用户定时器运行。定时任务需有非交互式读取上游的权限。移动仓库、切换解释器或卸载前，先用原目录的入口取消定时更新。没有用户定时器的环境可以手动运行 `update`。推送检查和日常问答都不会触发联网更新。
+
+## 快速上手
+
+在 Codex 中输入 `$openx`，在 Claude Code 中输入 `/openx`。其他客户端用实际技能选择器点名。比如在新项目里试试下面几句。
+
+```text
+$openx 我想让用户能导出筛选后的订单，先梳理需求，给我验收标准
+$openx-grill 针对导出范围深入追问，已定的条件不用再问
+$openx 先整理规格，再拆成可以逐个验收的任务
+$openx 按刚才的方案开始实现，做完实际验证并审核改动
+$openx-handoff 保存工作进度，给下一次会话接手
+$openx-bro 刚才到底改好了什么，还有哪些没验证
+```
+
+| 需求设计 | 计划实施 | 复盘审核 |
+| --- | --- | --- |
+| [需求复述](skills/openx-understand/SKILL.md) | [验证机制](skills/openx-verify/SKILL.md) | [代码审核](skills/openx-review/SKILL.md) |
+| [深度追问](skills/openx-grill/SKILL.md) | [测试驱动](skills/openx-tdd/SKILL.md) | [错误纠正](skills/openx-correct/SKILL.md) |
+| [术语提炼](skills/openx-reframe/SKILL.md) | [工作交接](skills/openx-handoff/SKILL.md) | [工作复盘](skills/openx-reflect/SKILL.md) |
+| [需求深化](skills/openx-sharpen/SKILL.md) | [说人话](skills/openx-bro/SKILL.md) | [规则精简](skills/openx-prune/SKILL.md) |
+| [规格编写](skills/openx-spec/SKILL.md) | | [架构改进](skills/openx-architecture/SKILL.md) |
+| [任务拆解](skills/openx-tickets/SKILL.md) | | |
+
+## 均衡模式
+
+默认让日常工作直接完成。查分支、复制文件、改错字、看报错、解释 TDD 或定位规格文件，不需要启用 OpenX。即使主动点名总入口做小事，也只做相关操作和检查，避免生成文档、发起访谈和派生子 Agent。
+
+| 客户端选择方式 | 入口 | 什么时候用 |
+| --- | --- | --- |
+| 仅点名 | `openx` | 明确希望协调多个步骤。只问方案时停在方案和验收条件 |
+| 仅点名 | `understand`、`reframe`、`sharpen`、`tdd`、`verify`、`correct`、`prune`、`architecture` | 加上 `openx-` 前缀单独调用。总入口在需要时也能直接完成相应的方法，不依赖嵌套调用 |
+| 明确意图可自动选择 | `grill`、`spec`、`tickets`、`handoff`、`bro`、`review`、`reflect` | 直接要求深入追问、写规格、拆工单、交接、通俗重述、代码审核、Git 提交或推送前检查、工作复盘 |
+
+[总入口](skills/openx/SKILL.md)按用户要的结果决定何时停止。单项技能完成即停，不自动进入下一阶段。高风险的一行修改只增加针对性的检查。跨模块工作需要协调时才按需加载[复杂任务方法](skills/openx/references/workflow.md)。有授权、明确独立产出、可分离的写入范围且并行或独立复核有实际收益时才考虑多个 Agent。
+
+自动选择受宿主和模型影响，不能保证每句自然语言都命中。只想做某件事建议点名。这里的开关只约束 OpenX，自带工具或其他已安装技能有各自的策略。全套 16 个入口仍在菜单里，不能用自动候选数推算实际词元消耗。
+
+## Git 提交与推送前的轻量检查
+
+[代码审核](skills/openx-review/SKILL.md)借鉴 Ponytail 的做法，只保留完成目标必需的改动。提交前由 Agent 核对暂存范围，推送时由 Git 直接运行[检查脚本](skills/openx-review/scripts/prepush.py)。钩子不启动模型、不联网、不跑测试套件。每个不同的分支更新范围通常只调用两次 Git，通过时静默。
+
+**一键安装默认包含全局检查**。以下命令用于单独维护钩子。示例使用共享安装，直接使用源码时在本项目根目录把第一行改为 `$check = "skills/openx-review/scripts/prepush.py"`。
+
+```powershell
+$check = "$HOME/.agents/skills/openx-review/scripts/prepush.py"
+python -ISB -X utf8 $check --install-global
+
+# 当前仓库的生效情况。第二条仅适用于支持具名钩子的 Git
+python -ISB -X utf8 $check --check-global
+git hook list --show-scope pre-push
+
+# 可选的手动检查。把两个示例路径换成本次任务涉及的文件或目录
+python -ISB -X utf8 $check --staged --only src/orders.py tests/test_orders.py
+python -ISB -X utf8 $check                 # 本地上游至 HEAD
+python -ISB -X utf8 $check --base origin/main  # 指定比较起点
+```
+
+- **Git 2.54 及以上**。优先使用[具名钩子](https://git-scm.com/docs/git-hook/2.54.0)，注册 `hook.openx-prepush.command` 和 `hook.openx-prepush.event`，保留 Git LFS、项目钩子及自定义 `core.hooksPath`。使用其他 Git 实现或独立用户配置的客户端需单独核实。
+- **旧版 Git**。在 Git 2.39.5 验证了兼容转发。没有自定义钩子目录时，会设置当前用户的 `core.hooksPath`，将常用事件转发给仓库原有的 Git 钩子。仅推送时运行 Python，检查通过后再向原推送钩子传递参数和完整输入。旧版依赖 POSIX Shell 和 `mktemp`，未覆盖特殊服务端钩子或任意自定义事件。已有自定义目录时安装器拒绝覆盖，可用 `--no-hook` 安装技能。仓库局部设置会优先于用户级目录，应在目标仓库执行 `--check-global` 确认。在 Git 升级后可先卸载兼容转发，再安装具名钩子。
+- **更新和卸载**。运行副本位于 `~/.config/openx/git/prepush.py`，独立于工作区及技能链接。更新检查脚本后再运行一次 `--install-global`，无需进入各个项目。卸载用 `python -ISB -X utf8 $check --uninstall-global`。已修改的副本或同名配置会保留并报错。使用原 Python 解释器执行维护命令。
+- **仅本仓库**。未启用全局检查时，仍可在仓库内使用 `--install`。迁移时用原路径和解释器执行 `--uninstall`，只删除本工具创建且内容未变的仓库钩子，避免重复执行。
+- **提交前**。按需求列出路径后传给 `--only`，包含必要测试和配置。暂存清单之外的本地文件不会参与检查。混在同一文件中的无关代码需由 Agent 看差异块判断。脚本不会暂存、删除、修复、提交或推送。
+- **推送前**。按 Git 传入的远端旧提交到本地新提交检查历史，包含中途加入又删除的文件。新分支排除本地已知的该远端历史，跟踪引用过期时范围可能不准确。跳过标签和删除分支。手动检查使用本地引用，需确保基准正确。
+- **阻止和提醒**。冲突标记、未解决冲突、疑似本地凭据文件名及显式限定范围外的路径返回 1。构建产物、临时文件、草稿标题、纯文件模式变更和空白问题只提醒。项目自己的提交规范优先，不强制统一前缀。无法执行或 Git 命令超时返回 2，钩子会停止这次推送。脚本不扫描凭据内容，文件名判断可能误报。
+- **耗时上限**。Git 子进程共用约 2 秒预算。每个范围最多取最近 50 个提交，超过 50 个提交或 500 次文件变更会提示并跳过逐行检查。显式限定路径时，提交范围不完整也会阻止。重命名按删除和新增检查。通过仅说明已检查部分未发现阻止项。
+
+## 安装和维护
+
+在仓库根目录使用 Python 3.11 或更高版本及 PyYAML。技能正文和附带的小工具不需要 PyYAML。建议开发机用链接，独立分发用副本。
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts/openx.py check
+python scripts/openx.py list
+
+# 安装到当前用户，使用共享链接
+python scripts/openx.py install --all --client codex --client claude --client cursor
+
+# 查看或更新登记在这两个目标目录的技能
+python scripts/openx.py status --client codex --client claude
+python scripts/openx.py update --client codex --client claude
+
+# 独立安装一项或一个分组到指定技能父目录，以下是可选示例
+python scripts/openx.py install openx-grill --target .output/demo/skills --mode copy
+python scripts/openx.py install --group design --target .output/demo/skills --mode copy
+
+# 仅移除已登记的 OpenX 项，保留源码
+python scripts/openx.py remove --all --client codex --client claude
+```
+
+分组名为 `main`、`design`、`implementation`、`review`。安装与移除需要指明技能名、分组或 `--all`。用 `--home <目录>` 在项目或隔离环境中安装。避免在用户级和项目级重复安装。安装后用新会话检查列表和调用。
+
+- [Codex](https://developers.openai.com/codex/skills/) 与 [Cursor 的技能文档](https://cursor.com/docs/context/skills)均列出 `.agents/skills`。本项目将 `codex`、`cursor`、`agents` 映射到该共同目录，选择其一就会影响共用它的客户端。若目标版本只读 `.cursor/skills`，使用 `--target` 指向其专用目录并避免重复安装。
+- [Claude Code](https://code.claude.com/docs/en/skills) 使用 `.claude/skills`。分发时为 9 个仅点名入口补充 `disable-model-invocation: true`。Codex 的界面与选择策略由各入口的 `agents/openai.yaml` 给出。请使用安装工具或分发包，直接复制开发目录会缺少部分客户端的开关。
+- 每个目标的 `.openx-install.json` 登记副本摘要或链接归属。遇到未登记的同名项、修改过的副本、替换过的链接时会停止。更新只处理已安装项，切换链接与副本用 `install --mode`。更新从当前本地源码读取，不自动访问网络。
+- 链接模式在 Windows 上使用目录联接，其他系统使用符号链接。7 个自动候选直接共享源码，9 个仅点名入口链接到 `.openx/cache/linked/` 下按内容生成的版本。保留仓库和该目录，修改后执行 `sync` 和 `update`，再开新会话。移动仓库或清理之前先移除链接，或切换成副本。
+
+## 开发与验收
+
+每个入口的 `SKILL.md` 维护中文描述、分组、触发类型及正文。修改后运行以下命令，生成总入口索引和中文展示配置，再执行检查。生成的资源随技能分发，无需安装上游项目。
+
+```powershell
+python scripts/openx.py sync
+python scripts/openx.py check
+python -B -X utf8 -m unittest discover -s tests -v
+python scripts/openx.py pack .output/openx-skills.zip
+python scripts/openx.py pack --installer .output/openx-installer.zip
+```
+
+带安装器的包包含技能源码、客户端映射和安装工具，使用上面的一键安装命令。独立技能包只包含 `skills/` 下已适配客户端的发布内容。解压后将需要的技能子目录放入目标客户端的技能父目录，保留同名项并先检查归属。手动解压不会登记到安装器，后续需自行管理。打包命令拒绝覆盖同名压缩包。
+
+仓库的 [GitHub Actions 工作流](.github/workflows/test.yml) 在推送、拉取请求和手动运行时，分别在 Windows、macOS、Linux 上执行目录校验、回归测试和两种打包检查。测试使用临时用户和本地裸仓库，避免影响开发机的 Git 配置。
+
+另有可选的[真实会话抽测](tests/live_triggers.py)，需要已登录的客户端，会消耗模型额度。它使用独立临时仓库，通过客户端事件检查技能选择、工具使用、耗时、输出词元和文件结果。`copy` 和 `typo` 会在临时仓库做有限的复制或编辑。自然语言专项未观测到预期技能、发生意外行为或测试受阻均返回非零退出码。点名加载可能没有独立的工具事件，要结合响应核对。
+
+```powershell
+python -B -X utf8 tests/live_triggers.py claude concept locate graph status progress typo copy bro grill review
+python -B -X utf8 tests/live_triggers.py codex concept small manual risk workflow
+```
+
+使用 `python scripts/openx.py check <技能目录>` 检查生成的项目验证技能。任务依赖检查、工作区指纹、验证技能生成分别附在对应技能目录下。正式成果优先依照项目现有规则保存。默认位置、验收场景与实现记录见[产品设计](.openx/specs/openx-skills-v1.md)及[实测报告](docs/acceptance.md)。
+
+## 参考来源
+
+两份上游源码仅供本地查阅，均保留独立的 Git 仓库。主仓库已忽略整个 `references/` 目录和本地笔记 `参考.md`，请勿强制添加或作为子模块提交。设计借鉴见[产品设计](.openx/specs/openx-skills-v1.md)。
+
+| 上游 | 本地查阅目录 |
+| --- | --- |
+| [Cursor pstack](https://github.com/cursor/plugins/tree/main/pstack/skills) | `references/cursor-plugins/pstack/skills/` |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | `references/mattpocock-skills/skills/` |
+
+## 定期检查更新
+
+每周检查一次两个上游，在采用或改写 Skill 前再检查一次。在项目根目录运行以下 PowerShell 命令。检查只刷新远端分支信息，不改动本地工作区。
+
+```powershell
+git -C references/cursor-plugins fetch origin
+if ($LASTEXITCODE -eq 0) { git -C references/cursor-plugins diff --stat HEAD origin/main -- pstack/skills }
+
+git -C references/mattpocock-skills fetch origin
+if ($LASTEXITCODE -eq 0) { git -C references/mattpocock-skills diff --stat HEAD origin/main }
+```
+
+命令成功且没有差异输出，表示对应范围内的文件没有变化。Cursor 只检查 pstack 的 Skills。发现变化后，去掉 `--stat` 查看具体差异，确认后在对应仓库运行 `git pull --ff-only`。如果用法或名称有变，同步修订参考笔记。
+
+## 在新环境恢复参考资料
+
+首次在项目根目录执行以下命令。Cursor 通过稀疏检出只展开指定目录，Matt Pocock 保留完整工作区。
+
+```powershell
+git clone --depth 1 --sparse https://github.com/cursor/plugins.git references/cursor-plugins
+git -C references/cursor-plugins sparse-checkout set --no-cone '/pstack/skills/'
+git clone --depth 1 https://github.com/mattpocock/skills.git references/mattpocock-skills
+```

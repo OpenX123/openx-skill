@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenX · 规则精简"
+  short_description: "仅点名精简提示词或开发规则时，验证替代措施后给删改建议。阅读规则、缩短答复时跳过。"
+  default_prompt: "使用 $openx-prune 帮我完成规则精简，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

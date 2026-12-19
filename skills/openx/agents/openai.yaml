@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenX · 智能开发助手"
+  short_description: "仅点名时协调用户指定的开发工作。小事直接做，复杂任务按需组合，普通问答无需启用。"
+  default_prompt: "使用 $openx 帮我完成智能开发助手，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

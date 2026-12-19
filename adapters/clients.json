@@ -1,0 +1,6 @@
+{
+  "codex": ".agents/skills",
+  "cursor": ".agents/skills",
+  "agents": ".agents/skills",
+  "claude": ".claude/skills"
+}
