@@ -31,12 +31,13 @@ jobs:
           python -m pip install -r requirements.txt
           python -B -X utf8 scripts/openx.py pack --installer .output/openx-installer.zip
           python -B -X utf8 scripts/openx.py pack .output/openx-skills.zip
+          python -B -c 'import sys; sys.path.insert(0, "scripts"); import github_source; github_source.build_manifest(".output")'
           cd .output
-          sha256sum openx-installer.zip openx-skills.zip > SHA256SUMS.txt
+          sha256sum openx-installer.zip openx-skills.zip openx-runtime.json > SHA256SUMS.txt
       - name: Publish both ZIPs and their checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "OpenX Skills $GITHUB_REF_NAME" \
             --notes '使用 `npx -y github:OpenX123/openx-skill` 安装，已有全局命令的电脑运行 `openx update`。也可下载完整安装包 openx-installer.zip 或独立技能包 openx-skills.zip。' \
-            --generate-notes .output/openx-installer.zip .output/openx-skills.zip .output/SHA256SUMS.txt
+            --generate-notes .output/openx-installer.zip .output/openx-skills.zip .output/openx-runtime.json .output/SHA256SUMS.txt

@@ -167,14 +167,20 @@ def run(args):
         if args.local:
             revision = github_source.local_copy(app)
         else:
-            revision, url, checksum = github_source.resolve(channel)
-            if (updating and old.get("revision") == revision and channel == old.get("channel")
-                    and all(item.get("github") == revision for root in roots for item in installs[root].values())):
-                print("已是最新版本 ·", channel, revision)
-                return 0 if args.scheduled else report()
-            print("获取 GitHub 版本 ·", channel, revision, flush=True)
             try:
-                github_source.extract(github_source.fetch(url), app, revision, checksum)
+                revision, url, checksum, runtime = github_source.resolve(channel)
+                if (updating and old.get("revision") == revision and channel == old.get("channel")
+                        and all(item.get("github") == revision for root in roots for item in installs[root].values())):
+                    print("已是最新版本 ·", channel, revision)
+                    return 0 if args.scheduled else report()
+                if not github_source.reuse(app, revision, runtime):
+                    print("获取 GitHub 版本 ·", channel, revision, flush=True)
+                    github_source.extract(github_source.fetch(url), app, revision, checksum)
+            except github_source.NetworkError as exc:
+                if updating or args.scheduled or channel != "stable":
+                    raise
+                print(f"{exc}。尝试通过 GitHub 正式版清单核验本地文件")
+                revision = github_source.recover_install(app, exc)
             except BadZipFile as exc:
                 raise ValueError("GitHub 压缩包损坏，保留原安装") from exc
 

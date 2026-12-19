@@ -2,10 +2,16 @@
 import hashlib
 from io import BytesIO
 import json
+from pathlib import Path
 import re
 import shutil
+import ssl
 import stat
+import subprocess
+import sys
+import tempfile
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -19,15 +25,65 @@ TOOLS = ("package.json", "requirements.txt", "LICENSE", "adapters/clients.json",
          "scripts/schedule.py", "scripts/install.py", "scripts/doctor.py", "scripts/catalog.py")
 
 
+class NetworkError(OSError):
+    pass
+
+
+def http_failure(code, headers):
+    if code == 429 or (code == 403 and (headers.get("X-RateLimit-Remaining") == "0"
+                                       or headers.get("Retry-After"))):
+        return NetworkError("GitHub 请求达到限额，请稍后重试")
+    return NetworkError(f"GitHub 返回 HTTP {code}，请检查访问权限或网络代理")
+
+
+def mac_download(url):
+    # 固定系统程序，忽略个人 curl 配置，重定向也只允许 HTTPS。
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "download"
+        response = subprocess.run([
+            "/usr/bin/curl", "--disable", "--silent", "--location", "--fail",
+            "--proto", "=https", "--proto-redir", "=https", "--max-time", "30",
+            "--max-filesize", str(LIMIT), "--output", str(path), "--write-out", "%{http_code}", url
+        ], capture_output=True)
+        if response.returncode == 22 and response.stdout.isdigit():
+            raise http_failure(int(response.stdout), {})
+        if response.returncode == 28:
+            raise NetworkError("连接 GitHub 超时，请检查网络和代理后重试")
+        if response.returncode == 63:
+            raise ValueError("GitHub 响应超过大小限制")
+        if response.returncode in (60, 77):
+            raise NetworkError("macOS 证书校验失败，请检查钥匙串中的根证书、代理及系统时间")
+        if response.returncode:
+            raise NetworkError(f"系统 curl 请求失败（{response.returncode}），请检查网络、代理和证书信任设置")
+        with path.open("rb") as stream:
+            return stream.read(LIMIT + 1)
+
+
 def fetch(url):
+    if not url.startswith("https://"):
+        raise ValueError("下载地址不是 HTTPS")
     if url.startswith(API + "/"):
         # GitHub 的共享缓存可能忽略 no-cache。仅刷新版本指针，ZIP 继续按提交或标签缓存。
         url += f"?_={int(time.time())}"
     request = Request(url, headers={"User-Agent": "OpenX-Skills"})
-    with urlopen(request, timeout=30) as response:
-        if not response.geturl().startswith("https://"):
-            raise ValueError("下载地址不是 HTTPS")
-        data = response.read(LIMIT + 1)
+    try:
+        with urlopen(request, timeout=30) as response:
+            if not response.geturl().startswith("https://"):
+                raise ValueError("下载地址不是 HTTPS")
+            data = response.read(LIMIT + 1)
+    except HTTPError as exc:
+        raise http_failure(exc.code, exc.headers or {}) from exc
+    except OSError as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            if sys.platform != "darwin":
+                raise NetworkError("GitHub 证书校验失败，请检查 Python 信任的根证书及代理设置") from exc
+            print("Python 证书校验失败，改用 macOS 系统 curl 验证并下载", file=sys.stderr)
+            data = mac_download(url)
+        elif isinstance(reason, TimeoutError):
+            raise NetworkError("连接 GitHub 超时，请检查网络和代理后重试") from exc
+        else:
+            raise NetworkError("无法连接 GitHub，请检查网络、DNS 和代理设置") from exc
     if len(data) > LIMIT:
         raise ValueError("GitHub 响应超过大小限制")
     return data
@@ -39,7 +95,7 @@ def resolve(channel):
         sha = target["sha"]
         if target["type"] != "commit" or not re.fullmatch("[0-9a-f]{40}", sha):
             raise ValueError("无法确认 main 提交")
-        return sha, f"https://codeload.github.com/{REPO}/zip/{sha}", None
+        return sha, f"https://codeload.github.com/{REPO}/zip/{sha}", None, None
     release = json.loads(fetch(API + "/releases/latest"))
     tag = release["tag_name"]
     if release.get("draft") or release.get("prerelease") or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
@@ -48,7 +104,9 @@ def resolve(channel):
     if len(assets) != 1 or not re.fullmatch("sha256:[0-9a-f]{64}", assets[0].get("digest") or ""):
         raise ValueError("正式版缺少安装包或 SHA-256 摘要，未更新")
     url = f"https://github.com/{REPO}/releases/download/{tag}/openx-installer.zip"
-    return tag, url, assets[0]["digest"]
+    runtime = next((item.get("digest") for item in release["assets"]
+                    if item["name"] == "openx-runtime.json"), None)
+    return tag, url, assets[0]["digest"], runtime
 
 
 def extract(data, dest, revision, checksum):
@@ -99,3 +157,47 @@ def local_copy(dest):
     digest(ROOT / "skills")
     shutil.copytree(ROOT / "skills", dest / "skills", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     return "local-" + json.loads((ROOT / "package.json").read_text("utf8"))["version"]
+
+
+def runtime_manifest(app):
+    """按跨平台一致的相对路径顺序校验所有将安装的文件。"""
+    files = sorted(p.relative_to(app).as_posix() for p in app.rglob("*") if p.is_file())
+    hashes = {name: hashlib.sha256((app / name).read_bytes()).hexdigest() for name in files}
+    version = json.loads((app / "package.json").read_bytes())["version"]
+    return (json.dumps({"version": version, "files": hashes}, separators=(",", ":")) + "\n").encode()
+
+
+def build_manifest(folder):
+    folder = Path(folder)
+    data = (folder / "openx-installer.zip").read_bytes()
+    version = json.loads((ROOT / "package.json").read_bytes())["version"]
+    with tempfile.TemporaryDirectory() as tmp:
+        extract(data, Path(tmp), "v" + version, "sha256:" + hashlib.sha256(data).hexdigest())
+        (folder / "openx-runtime.json").write_bytes(runtime_manifest(Path(tmp)))
+
+
+def reuse(app, revision, expected):
+    if not expected or revision != "v" + json.loads((ROOT / "package.json").read_bytes())["version"]:
+        return False
+    with tempfile.TemporaryDirectory(dir=app.parent) as tmp:
+        candidate = Path(tmp) / "app"
+        local_copy(candidate)
+        if "sha256:" + hashlib.sha256(runtime_manifest(candidate)).hexdigest() != expected:
+            return False
+        app.rmdir()
+        candidate.rename(app)
+    print("正式版文件校验通过，复用本地内容 ·", revision)
+    return True
+
+
+def recover_install(app, error):
+    # API 不可用时只接受与公开最新正式版清单完全一致的副本。
+    try:
+        manifest = fetch(f"https://github.com/{REPO}/releases/latest/download/openx-runtime.json")
+    except NetworkError as exc:
+        raise NetworkError(f"{error}。备用清单获取失败 · {exc}。未能核验正式版，已停止安装") from exc
+    version = json.loads((ROOT / "package.json").read_bytes())["version"]
+    revision = "v" + version
+    if not reuse(app, revision, "sha256:" + hashlib.sha256(manifest).hexdigest()):
+        raise ValueError(f"{error}。本地文件与最新正式版不一致，已停止安装")
+    return revision

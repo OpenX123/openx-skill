@@ -25,7 +25,7 @@ def ensure_yaml():
                             "--disable-pip-version-check", "--no-deps", "--target", str(stage),
                             "-r", str(ROOT / "requirements.txt")], timeout=150)
         if p.returncode:
-            raise ValueError("无法安装 PyYAML，请为当前解释器安装 pip 或 PyYAML 6.x 后重试")
+            raise ValueError(f"无法安装 PyYAML，请检查 pip 网络和证书，或为 {sys.executable} 安装 PyYAML 6.x 后重试")
         stage.rename(dest)
     # 探测时如果已加载旧版，在导入安装代码前重新解析当前用户的依赖。
     for name in tuple(sys.modules):

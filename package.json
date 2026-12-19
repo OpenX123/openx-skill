@@ -1,6 +1,6 @@
 {
   "name": "openx-skill",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "为 Codex、Claude Code 和 Cursor 安装 16 个中文开发技能，支持跨平台更新和 Git 推送前检查。",
   "license": "MIT",

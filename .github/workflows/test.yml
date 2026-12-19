@@ -49,3 +49,19 @@ jobs:
         run: python -B -X utf8 scripts/openx.py pack .output/openx-skills.zip
       - name: Build installer
         run: python -B -X utf8 scripts/openx.py pack --installer .output/openx-installer.zip
+      - name: Verify release manifest
+        run: python -B -c "import sys; sys.path.insert(0, 'scripts'); import github_source; github_source.build_manifest('.output')"
+      - name: Verify macOS system curl after Python certificate failure
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          import ssl, sys
+          from unittest.mock import patch
+          from urllib.error import URLError
+          sys.path.insert(0, 'scripts')
+          import github_source as source
+          with patch.object(source, 'urlopen', side_effect=URLError(ssl.SSLCertVerificationError())):
+              data = source.fetch('https://github.com/OpenX123/openx-skill/releases/download/v1.2.1/SHA256SUMS.txt')
+              assert b'openx-installer.zip' in data
+          PY

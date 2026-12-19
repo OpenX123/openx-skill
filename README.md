@@ -26,10 +26,17 @@ npx -y github:OpenX123/openx-skill
 | 取消定时更新 | `openx unschedule` |
 | 卸载 GitHub 管理的副本和配套工具 | `openx uninstall` |
 
-- **版本选择**。首次安装可加 `--channel latest`。入口来自 GitHub 主分支，`stable` 使用最新正式 Release 的 `openx-installer.zip` 并校验 GitHub 提供的 SHA-256。旧版 `v1.0.0` 未包含管理器，使用该版本的技能并保留入口自带的管理器。`latest` 按本次解析到的 main 提交下载。所有客户端共用一个渠道，切换成功后才记录。定时更新默认关闭，启用后沿用同一渠道。只为信任的上游启用自动更新。
+- **版本选择**。首次安装可加 `--channel latest`。入口来自 GitHub 主分支，`stable` 使用最新正式 Release，`latest` 按本次解析到的 main 提交下载。所有客户端共用一个渠道，切换成功后才记录。定时更新默认关闭，启用后沿用同一渠道。只为信任的上游启用自动更新。
+- **正式版校验**。从 v1.2.2 起，安装器根据本地文件生成清单，与 GitHub 发布的 `openx-runtime.json` 的 SHA-256 对照。版本和全部文件匹配时直接复用，其他情况下载 `openx-installer.zip` 并校验 ZIP 的 SHA-256。首次安装或重装遇到网络错误时，会尝试从 GitHub 正式版下载清单直接比对。无法核验就停止。手动和定时更新遇到网络错误会保留原安装并报错。
 - **命令位置**。安装器使用当前用户的 `~/.local/bin/openx`（Windows 为 `openx.cmd`）及 `~/.config/openx/cli/`。必要时将命令目录添加到 Windows 用户 PATH 或当前 shell 的启动文件。新终端找不到命令时可用 `~/.local/bin/openx doctor`，Windows PowerShell 用 `& "$HOME/.local/bin/openx.cmd" doctor`。定时任务直接调用本地 Python，不依赖 Node、npx 或打开的终端。
 - **卸载**。卸载最后一组受管技能时移除全局命令、管理器以及本安装器创建的 PATH 项、定时任务和推送钩子。独立安装的推送钩子会保留。修改过的副本和启动命令不会被强制覆盖。
 - **隔离验证**。首次安装可加 `--home <临时目录>`。通过该目录下的 `.local/bin/openx` 或 `openx.cmd` 测试，安装和 Git 配置均保留在临时目录内。这种模式不改系统 PATH，不注册或删除系统定时任务。
+
+### macOS 提示证书校验失败
+
+如果旧版出现 `CERTIFICATE_VERIFY_FAILED`，重新运行 `npx -y github:OpenX123/openx-skill` 获取新安装器。v1.2.2 起，安装器、手动更新和定时更新访问 GitHub 时，如果 Python 不能验证证书，会自动用 macOS 自带的 `/usr/bin/curl` 重新验证并下载。看到重试提示后，先看最终结果。安装完成后用 `openx doctor` 检查版本。
+
+如果系统工具也无法验证，请核对系统时间、网络代理和钥匙串里的可信根证书。python.org 安装的 Python 可运行对应版本目录中的 `Install Certificates.command`。如错误发生在 pip 安装 PyYAML 时，请先解决该 Python 环境的依赖下载问题。不要关闭证书校验。
 
 ### 从开发链接迁移
 
