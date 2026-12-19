@@ -20,6 +20,9 @@ TOOLS = ("package.json", "requirements.txt", "LICENSE", "adapters/clients.json",
 
 def fetch(url):
     request = Request(url, headers={"User-Agent": "OpenX-Skills"})
+    if url.startswith(API + "/"):
+        # 推送或发布后重新验证版本指针，已按提交或标签固定的 ZIP 仍可复用缓存。
+        request.add_header("Cache-Control", "no-cache")
     with urlopen(request, timeout=30) as response:
         if not response.geturl().startswith("https://"):
             raise ValueError("下载地址不是 HTTPS")
@@ -31,8 +34,9 @@ def fetch(url):
 
 def resolve(channel):
     if channel == "latest":
-        sha = json.loads(fetch(API + "/commits/main"))["sha"]
-        if not re.fullmatch("[0-9a-f]{40}", sha):
+        target = json.loads(fetch(API + "/git/ref/heads/main"))["object"]
+        sha = target["sha"]
+        if target["type"] != "commit" or not re.fullmatch("[0-9a-f]{40}", sha):
             raise ValueError("无法确认 main 提交")
         return sha, f"https://codeload.github.com/{REPO}/zip/{sha}", None
     release = json.loads(fetch(API + "/releases/latest"))

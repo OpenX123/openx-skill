@@ -52,15 +52,24 @@ class Github(unittest.TestCase):
         self.digest = "sha256:" + hashlib.sha256(self.zip).hexdigest()
         self.requests = []
         self.enterContext(patch.dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home)))
-        self.enterContext(patch.object(github, "fetch", self.fetch))
+        self.enterContext(patch.object(github, "urlopen", self.respond))
+
+    def respond(self, request, timeout):
+        url = request.full_url
+        headers = {key.lower(): value for key, value in request.header_items()}
+        expected = "no-cache" if url.startswith(github.API + "/") else None
+        self.assertEqual(headers.get("cache-control"), expected)
+        response = BytesIO(self.fetch(url))
+        response.geturl = lambda: url
+        return response
 
     def fetch(self, url):
         self.requests.append(url)
         if url == github.API + "/releases/latest":
             return json.dumps(dict(tag_name=self.version, assets=[
                 dict(name="openx-installer.zip", digest=self.digest)])).encode()
-        if url == github.API + "/commits/main":
-            return json.dumps(dict(sha=self.sha)).encode()
+        if url == github.API + "/git/ref/heads/main":
+            return json.dumps({"object": {"sha": self.sha, "type": "commit"}}).encode()
         if url == f"https://codeload.github.com/{github.REPO}/zip/{self.sha}":
             return archive(f"openx-skill-{self.sha}/", text="main")
         if url == f"https://github.com/{github.REPO}/releases/download/{self.version}/openx-installer.zip":
@@ -81,7 +90,7 @@ class Github(unittest.TestCase):
         self.assertIn(self.sha, self.state.read_text("utf8"))
         self.requests.clear()
         self.run_cli("update", scheduled=True)
-        self.assertEqual(self.requests, [github.API + "/commits/main"])
+        self.assertEqual(self.requests, [github.API + "/git/ref/heads/main"])
         self.sha = "b" * 40
         self.run_cli("update", scheduled=True)
         self.assertIn(self.sha, self.state.read_text("utf8"))
