@@ -1,6 +1,7 @@
 """用真实 ZIP、隔离用户和替代的 HTTP 响应验证两个更新渠道。"""
+from contextlib import redirect_stderr
 import hashlib
-from io import BytesIO
+from io import BytesIO, StringIO
 import json
 import os
 import shutil
@@ -56,6 +57,8 @@ class Github(unittest.TestCase):
         self.digest = "sha256:" + hashlib.sha256(self.zip).hexdigest()
         self.requests = []
         self.enterContext(patch.dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home)))
+        # 公共样本走模拟的 urllib，避免在 macOS 测试机上发出真实网络请求。
+        self.enterContext(patch.object(github, "sys", SimpleNamespace(platform="linux")))
         self.enterContext(patch.object(github, "urlopen", self.respond))
 
     def respond(self, request, timeout):
@@ -81,10 +84,32 @@ class Github(unittest.TestCase):
             return self.zip
         raise AssertionError(url)
 
-    def run_cli(self, action="install", channel=None, no_hook=True, scheduled=False):
+    def run_cli(self, action="install", channel=None, no_hook=True, scheduled=False, local=False):
         return setup.run(SimpleNamespace(action=action, channel=channel, mode=None, no_hook=no_hook,
                          home=self.home, github=True, client=["codex"] if action == "install" else None,
-                         local=False, scheduled=scheduled))
+                         local=local, scheduled=scheduled))
+
+    def test_newer_local_trial_waits_for_matching_stable_release(self):
+        fixture = self.home / "trial"
+        github.local_copy(fixture)
+        (fixture / "package.json").write_text(json.dumps({"version": "1.10.0"}), encoding="utf8")
+        with patch.object(github, "ROOT", fixture):
+            self.run_cli(local=True)
+        before = self.state.read_bytes(), self.skill.read_bytes()
+        self.version = "v1.9.9"
+        with patch.object(manager, "report", return_value=0):
+            for scheduled in (False, True):
+                self.requests.clear()
+                self.assertEqual(self.run_cli("update", scheduled=scheduled), 0)
+                self.assertEqual(self.requests, [github.API + "/releases/latest"])
+                self.assertEqual(before, (self.state.read_bytes(), self.skill.read_bytes()))
+
+        self.version = "v1.10.0"
+        self.zip = archive(version=self.version[1:])
+        self.digest = "sha256:" + hashlib.sha256(self.zip).hexdigest()
+        self.run_cli("update")
+        self.assertEqual(json.loads(self.state.read_bytes())["revision"], self.version)
+        self.assertTrue(self.skill.read_text("utf8").endswith("stable\n"))
 
     def test_persistent_channels_and_unchanged_timer(self):
         self.run_cli()
@@ -109,6 +134,11 @@ class Github(unittest.TestCase):
         return github.runtime_manifest(app)
 
     def test_release_manifest_avoids_zip_only_when_matching(self):
+        # 开发版也要验证正式版路径，使用隔离副本提供合法正式标签。
+        fixture = self.home / "stable"
+        github.local_copy(fixture)
+        (fixture / "package.json").write_text(json.dumps({"version": "2.0.0"}), encoding="utf8")
+        self.enterContext(patch.object(github, "ROOT", fixture))
         manifest = self.manifest()
         tag = "v" + json.loads(manifest)["version"]
         release = dict(tag_name=tag, assets=[
@@ -140,23 +170,65 @@ class Github(unittest.TestCase):
                 self.assertEqual(fetch.call_count, 1)
                 self.assertEqual(saved, self.state.read_bytes())
 
-    def test_macos_cert_retry_uses_https_only(self):
+    def test_macos_uses_system_curl_first_without_retry_noise(self):
         def curl(args, **kwargs):
             self.assertEqual(args[:2], ["/usr/bin/curl", "--disable"])
             self.assertNotIn("--insecure", args)
+            self.assertNotIn("-k", args)
             for key in ("--proto", "--proto-redir"):
                 self.assertEqual(args[args.index(key) + 1], "=https")
-            url = args[-1].partition("?")[0]
+            self.assertEqual(args[args.index("--max-filesize") + 1], str(github.LIMIT))
+            url, _, query = args[-1].partition("?")
+            if url.startswith(github.API + "/"):
+                self.assertRegex(query, r"^_=\d+$")
+            else:
+                self.assertFalse(query)
             Path(args[args.index("--output") + 1]).write_bytes(self.fetch(url))
             return SimpleNamespace(returncode=0)
-        with patch.object(sys, "platform", "darwin"), \
-                patch.object(github, "urlopen", side_effect=URLError(ssl.SSLCertVerificationError())), \
-                patch.object(github.subprocess, "run", side_effect=curl):
+        with patch.object(github.sys, "platform", "darwin"), \
+                patch.object(github, "urlopen", side_effect=AssertionError("不应先调用 Python 下载")), \
+                patch.object(github.subprocess, "run", side_effect=curl), redirect_stderr(StringIO()) as err:
             self.run_cli()
+            with patch.object(manager, "report", return_value=0):
+                self.assertEqual(self.run_cli("update"), 0)
             self.run_cli("update", scheduled=True)
-            self.assertEqual(len(self.requests), 3)
-            with patch.object(github.subprocess, "run", return_value=SimpleNamespace(returncode=60)):
-                with self.assertRaisesRegex(github.NetworkError, "macOS 证书校验失败"):
+            self.assertEqual(len(self.requests), 4)
+            self.run_cli("update", "latest")
+            self.assertEqual(len(self.requests), 6)
+            self.assertEqual(err.getvalue(), "")
+
+    def test_macos_download_errors_are_not_retried_or_hidden(self):
+        with patch.object(github.sys, "platform", "darwin"), \
+                patch.object(github, "urlopen", side_effect=AssertionError("不能绕过系统校验")), \
+                patch.object(github.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "HTTPS"):
+                github.fetch("http://example.invalid")
+            run.assert_not_called()
+            for code, status, message in [(60, b"000", "macOS 证书校验失败"), (77, b"000", "证书"),
+                                          (28, b"000", "超时"), (22, b"429", "限额"),
+                                          (22, b"404", "HTTP 404"), (63, b"200", "大小限制")]:
+                run.return_value = SimpleNamespace(returncode=code, stdout=status)
+                with self.assertRaisesRegex(ValueError if code == 63 else github.NetworkError, message):
+                    github.fetch(github.API)
+
+    def test_macos_rate_limit_only_uses_final_response(self):
+        def curl(args, **kwargs):
+            path = Path(args[args.index("--dump-header") + 1])
+            path.write_bytes(b"HTTP/2 302\r\nRetry-After: 3\r\n\r\nHTTP/2 403\r\n" + last + b"\r\n\r\n")
+            return SimpleNamespace(returncode=22, stdout=b"403")
+        with patch.object(github.sys, "platform", "darwin"), \
+                patch.object(github.subprocess, "run", side_effect=curl):
+            for last, message in [(b"x-ratelimit-remaining: 0", "限额"), (b"Retry-After: 60", "限额"),
+                                  (b"x-ratelimit-remaining: 10", "HTTP 403")]:
+                with self.assertRaisesRegex(github.NetworkError, message):
+                    github.fetch(github.API)
+
+    def test_macos_missing_curl_uses_verified_python(self):
+        with patch.object(github.sys, "platform", "darwin"), \
+                patch.object(github.subprocess, "run", side_effect=FileNotFoundError()):
+            self.assertEqual(github.resolve("stable")[0], self.version)
+            with patch.object(github, "urlopen", side_effect=URLError(ssl.SSLCertVerificationError())):
+                with self.assertRaisesRegex(github.NetworkError, "证书校验失败"):
                     github.fetch(github.API)
 
     def test_network_diagnostics(self):
@@ -165,7 +237,7 @@ class Github(unittest.TestCase):
                                (HTTPError("", 403, "", {"X-RateLimit-Remaining": "0"}, None), "限额"),
                                (HTTPError("", 403, "", {}, None), "HTTP 403"),
                                (URLError(ssl.SSLCertVerificationError()), "证书")]:
-            with patch.object(sys, "platform", "linux"), patch.object(github, "urlopen", side_effect=error):
+            with patch.object(github, "urlopen", side_effect=error):
                 with self.assertRaisesRegex(github.NetworkError, message):
                     github.fetch(github.API)
         with self.assertRaisesRegex(ValueError, "HTTPS"):

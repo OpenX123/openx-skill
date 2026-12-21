@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          # macOS 升级演练需要从 Git 读取 v1.2.3 的固定提交。
+          fetch-depth: ${{ runner.os == 'macOS' && '0' || '1' }}
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
@@ -41,27 +43,31 @@ jobs:
           npx --version
       - name: Install test dependencies
         run: python -m pip install -r requirements.txt
+      - name: Verify packaged methods and licenses
+        run: python -B -X utf8 tools/upstream.py
       - name: Validate catalog
         run: python -B -X utf8 scripts/openx.py check
       - name: Cross-platform tests
         run: python -B -X utf8 -m unittest discover -s tests -v
       - name: Build portable skills
-        run: python -B -X utf8 scripts/openx.py pack .output/openx-skills.zip
+        run: python -B -X utf8 scripts/openx.py pack .openx/output/openx-skills.zip
       - name: Build installer
-        run: python -B -X utf8 scripts/openx.py pack --installer .output/openx-installer.zip
+        run: python -B -X utf8 scripts/openx.py pack --installer .openx/output/openx-installer.zip
       - name: Verify release manifest
-        run: python -B -c "import sys; sys.path.insert(0, 'scripts'); import github_source; github_source.build_manifest('.output')"
-      - name: Verify macOS system curl after Python certificate failure
+        run: python -B -c "import sys; sys.path.insert(0, 'scripts'); import github_source; github_source.build_manifest('.openx/output')"
+      - name: Verify macOS upgrade from v1.2.3 and rollback
+        if: runner.os == 'macOS'
+        run: python -B -X utf8 tools/check_upgrade.py .openx/output
+      - name: Verify macOS uses system curl without a Python retry
         if: runner.os == 'macOS'
         shell: bash
         run: |
           python -B - <<'PY'
-          import ssl, sys
+          import sys
           from unittest.mock import patch
-          from urllib.error import URLError
           sys.path.insert(0, 'scripts')
           import github_source as source
-          with patch.object(source, 'urlopen', side_effect=URLError(ssl.SSLCertVerificationError())):
+          with patch.object(source, 'urlopen', side_effect=AssertionError('Unexpected Python download')):
               data = source.fetch('https://github.com/OpenX123/openx-skill/releases/download/v1.2.1/SHA256SUMS.txt')
               assert b'openx-installer.zip' in data
           PY

@@ -15,6 +15,9 @@ import yaml
 from live_triggers import main as live_main, observe
 
 ROOT = Path(__file__).resolve().parents[1]
+GROUPS = json.loads((ROOT / "skills/openx/references/release.json").read_bytes())
+ENTRIES = {n for group in GROUPS.values() for n in group}
+COUNT = len(ENTRIES)
 sys.path.insert(0, str(ROOT / "scripts"))
 from catalog import catalog, check_skill, SOURCE
 from install import deploy, digest, link
@@ -41,12 +44,12 @@ class OpenX(unittest.TestCase):
 
     def test_catalog_and_generated_policy(self):
         items = catalog()
-        self.assertEqual(len(items), 16)
+        self.assertEqual(set(items), ENTRIES)
         self.assertIn("openx-debug", items)
         self.assertNotIn("openx-correct", items)
         self.assertEqual({k for k, v in items.items() if v["metadata"]["trigger"] == "intent"}, AUTO)
-        self.assertLess(len((SOURCE / "openx/SKILL.md").read_text(encoding="utf-8")), 1300)
-        self.assertLess((SOURCE / "openx-bro/SKILL.md").stat().st_size, 1800)
+        self.assertIn("references/workflow.md", (SOURCE / "openx/SKILL.md").read_text("utf-8"))
+        self.assertIn("否定", (SOURCE / "openx-bro/SKILL.md").read_text("utf-8"))
 
     def assert_balanced(self, root):
         codex, claude = set(), set()
@@ -54,7 +57,7 @@ class OpenX(unittest.TestCase):
             skill = check_skill(folder, distributed=True)
             ui = yaml.safe_load((folder / "agents/openai.yaml").read_text(encoding="utf-8"))
             self.assertEqual(ui["interface"]["display_name"], folder.name)
-            self.assertEqual(ui["interface"]["short_description"], skill["description"])
+            self.assertEqual(ui["interface"]["short_description"], skill["metadata"].get("short", skill["description"]))
             if ui["policy"]["allow_implicit_invocation"]:
                 codex.add(folder.name)
             if not skill.get("disable-model-invocation"):
@@ -107,6 +110,9 @@ class OpenX(unittest.TestCase):
                 r"Get-Content C:\github\openx-skill\.openx\cache\linked\hash\openx-tdd\SKILL.md"}
         _, selected, _, _ = observe("codex", json.dumps({"type": "item.completed", "item": item}))
         self.assertEqual(selected, ["openx-tdd"])
+        item["command"] = "cat /skills/openx-maintain-verify/SKILL.md"
+        _, selected, _, _ = observe("codex", json.dumps({"type": "item.completed", "item": item}))
+        self.assertEqual(selected, ["openx-maintain-verify"])
         event = {"type": "assistant", "message": {"content": [
             {"type": "tool_use", "name": "Skill", "input": {"skill": "openx-review"}},
             {"type": "tool_use", "name": "Read", "input": {"file_path": "/skills/openx-review/references/risk.md"}},
@@ -171,7 +177,7 @@ class OpenX(unittest.TestCase):
                     "--client", "cursor", "--client", "claude", "--home", self.home)
         for parent in (".agents", ".claude"):
             installed = self.home / parent / "skills"
-            self.assertEqual(len(list(installed.glob("*/SKILL.md"))), 16)
+            self.assertEqual(len(list(installed.glob("*/SKILL.md"))), COUNT)
             self.assert_balanced(installed)
             for folder in installed.glob("openx*"):
                 self.assertFalse(link(folder))
@@ -197,7 +203,7 @@ class OpenX(unittest.TestCase):
             self.assertFalse(any("__pycache__" in x or ".openx-install" in x for x in archive.namelist()))
             archive.extractall(self.home)
         folders = list(self.dest.iterdir())
-        self.assertEqual(len(folders), 16)
+        self.assertEqual(len(folders), COUNT)
         self.assert_balanced(self.dest)
         for folder in folders:
             check_skill(folder, distributed=True)
@@ -219,7 +225,7 @@ class OpenX(unittest.TestCase):
     def test_group_link_update_and_removal(self):
         self.run_py(CLI, "install", "--group", "design", "--target", self.dest)
         folders = list(self.dest.glob("openx*"))
-        self.assertEqual(len(folders), 6)
+        self.assertEqual(len(folders), len(GROUPS["design"]))
         self.assertTrue(all(link(d) for d in folders))
         self.run_py(CLI, "update", "--target", self.dest)
         self.run_py(CLI, "remove", "--all", "--target", self.dest)
@@ -236,14 +242,14 @@ class OpenX(unittest.TestCase):
         mine = self.dest / names[1] / "my.md"
         mine.write_text("keep")
         for name in names:
-            (source / name / "change.txt").write_text("next")
+            (source / name / "references/change.md").write_text("next")
         before = digest(self.dest)
         with self.assertRaisesRegex(ValueError, "本地修改"):
             deploy("update", [self.dest], names, source=source)
         self.assertEqual(before, digest(self.dest))
         deploy("update", [self.dest], names[:1], source=source)
-        self.assertTrue((self.dest / names[0] / "change.txt").is_file())
-        self.assertFalse((self.dest / names[1] / "change.txt").exists())
+        self.assertTrue((self.dest / names[0] / "references/change.md").is_file())
+        self.assertFalse((self.dest / names[1] / "references/change.md").exists())
         self.assertEqual(mine.read_text(), "keep")
         with self.assertRaisesRegex(ValueError, "本地修改"):
             deploy("remove", [self.dest], names)

@@ -12,7 +12,9 @@ START = time.monotonic()
 LIMIT = 50
 ENV = dict(os.environ, LC_ALL="C", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
 FLAGS = ["--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--no-relative"]
-JUNK = re.compile(r"(^|/)(node_modules|__pycache__|\.pytest_cache|\.venv|\.idea|dist|build|\.output|coverage|\.openx/(cache|scratch))/"
+JUNK = re.compile(r"(^|/)(node_modules|__pycache__|\.pytest_cache|\.venv|\.idea|dist|build|\.output|coverage)/"
+                  r"|(^|/)\.openx/(cache|scratch|output|prototypes|reviews|retrospectives|handoffs)/"
+                  r"|(^|/)\.openx/verification/(?:(?:[^/]+/)*(?:logs|evidence)/|(?!.*\bREADME\.md$))"
                   r"|(^|/)(\.DS_Store|Thumbs\.db|~\$[^/]+)$|\.(log|pyc|tmp|bak|swp|orig|rej)$|~$", re.I)
 PRIVATE = re.compile(r"(\.env(?:\..+)?|id_rsa|id_ed25519|id_ecdsa|id_dsa|credentials\.json)", re.I)
 DRAFT = re.compile(r"^(wip\b|fixup!|squash!|amend!|临时提交)|^(update|test|changes?|修改|更新|修复|\d*|\.+)$", re.I)

@@ -1,10 +1,47 @@
 # OpenX Skills
 
-用中文梳理需求、开发验证和复盘。一个总入口、15 个独立技能。既可以让 OpenX 选步骤，也可以只点名一个技能办一件事。
+用中文梳理需求、开发验证和复盘。OpenX 有一个总入口、21 个独立技能。既可以让 OpenX 选步骤，也可以只点名一个技能办一件事。
+
+## 1.3.0 更新
+
+保留原 16 个名字，新增业务梳理、调研、原型、计划执行、验证维护和防止重复犯错 6 个技能。macOS 更新优先用系统 curl 验证并下载。**从 v1.2.3 或更早的 GitHub 安装升级，请先用一次[新版更新命令](#从旧版升级)。**
+
+[改动与验证场景](docs/phase2.md)列出各入口的具体做法与验收条件。[第三阶段实测](docs/phase3.md)记录两个上游、旧版和开发版在同一批任务中的表现。[第五、六阶段验收](docs/phase6.md)记录五个技能的改进、跨客户端接续和候选包限制。在本仓库试用源码时，可以先安装到隔离目录。
+
+```powershell
+python -B -X utf8 scripts/setup.py --github --local --home .openx/output/demo-home --client codex --no-hook
+python -B -X utf8 scripts/setup.py --github doctor --home .openx/output/demo-home
+```
+
+## 项目工作目录
+
+OpenX 默认把项目资料放在目标项目根的 `.openx/`。普通聊天、只读检查和单纯的状态查询不建目录。明确指定的文件、已有项目约定和同主题记录优先。需要恢复工作时，先看 [本项目索引](.openx/README.md)，再核对实际分支、工单和证据。
+
+| 用途 | 安装 1.3.0 管理器后 | 源码目录下直接运行 |
+| --- | --- | --- |
+| 只读查看 | `openx workspace` | `python -B -X utf8 scripts/setup.py workspace` |
+| 按相对路径筛选主题 | `openx workspace status --topic orders` | `python -B -X utf8 scripts/setup.py workspace status --topic orders` |
+| 只读核对索引、工单与本地保护 | `openx workspace check` | `python -B -X utf8 scripts/setup.py workspace check` |
+| 准备本地忽略规则 | `openx workspace init` | `python -B -X utf8 scripts/setup.py workspace init` |
+| 只建所需的规格目录 | `openx workspace prepare specs` | `python -B -X utf8 scripts/setup.py workspace prepare specs` |
+| 刷新共享索引 | `openx workspace index` | `python -B -X utf8 scripts/setup.py workspace index` |
+
+换客户端时先筛出相关主题，核对当前分支和验收证据。`check` 报索引过期时先确认原始工单，再用 `index` 更新。筛选只影响显示，不会裁剪保存的索引。
+
+在 Git 仓库子目录中运行会定位到仓库根。可追加 `--root 项目路径` 指定目标。目录分工、手工维护方式和旧项目兼容见[第四阶段说明](docs/phase4.md)。仅安装某个独立技能也可使用随包保存约定，无需安装全局命令。
 
 ## 一键安装
 
-**从 v1.2.2 或更早版本升级**。旧版更新器要求菜单名包含中文，直接执行 `openx update` 会拒绝新的英文名称。请先运行一次 `npx -y github:OpenX123/openx-skill#v1.2.3 --channel stable`，然后用 `openx doctor` 核对并重新打开客户端。此命令会切换到稳定版，跟踪主分支的用户可改用 `--channel latest`。新版会把已登记且未修改的 `openx-correct` 迁移为 `openx-debug`。之后可继续使用 `openx update`。
+### 从旧版升级
+
+通过 GitHub 安装且已有 `openx` 命令的用户，从 v1.2.3 或更早版本升级时，先用 1.3.0 管理器更新已登记的客户端。旧更新器只接受 16 项，直接运行旧的 `openx update` 无法完成这次升级。
+
+```sh
+npx -y "github:OpenX123/openx-skill#v1.3.0" update --channel stable
+openx doctor
+```
+
+全套安装应显示每个目标目录已校验 22/22。已有按需安装保留原选择。重开客户端会话后即可使用新技能，以后正常运行 `openx update`。使用源码链接或手动复制的用户请沿用[原安装方式](#安装和维护)。
 
 ### 用 npx 从 GitHub 安装
 
@@ -14,7 +51,7 @@ Windows、macOS 和 Linux 使用同一条命令。首次安装需要 Node.js 20+
 npx -y github:OpenX123/openx-skill
 ```
 
-安装器会根据已检测到的客户端安装 16 个中文技能，并在 Git 可用时尝试启用全局推送检查。Windows PowerShell 禁止运行脚本时将 `npx` 换成 `npx.cmd`。只安装技能和管理器可加 `--no-hook`。要明确指定客户端，加 `--client codex --client cursor --client claude`。
+安装器会根据已检测到的客户端安装对应版本的中文技能，并在 Git 可用时尝试启用全局推送检查。Windows PowerShell 禁止运行脚本时将 `npx` 换成 `npx.cmd`。只安装技能和管理器可加 `--no-hook`。要明确指定客户端，加 `--client codex --client cursor --client claude`。
 
 **重新打开终端**，运行 `openx doctor` 核对版本和目录。再开一个客户端会话，从技能菜单选择 `openx`。平时在任意目录运行以下命令，不需要保留源码或 npx 缓存。
 
@@ -34,9 +71,11 @@ npx -y github:OpenX123/openx-skill
 - **卸载**。卸载最后一组受管技能时移除全局命令、管理器以及本安装器创建的 PATH 项、定时任务和推送钩子。独立安装的推送钩子会保留。修改过的副本和启动命令不会被强制覆盖。
 - **隔离验证**。首次安装可加 `--home <临时目录>`。通过该目录下的 `.local/bin/openx` 或 `openx.cmd` 测试，安装和 Git 配置均保留在临时目录内。这种模式不改系统 PATH，不注册或删除系统定时任务。
 
-### macOS 提示证书校验失败
+### macOS 更新时的证书校验
 
-如果旧版出现 `CERTIFICATE_VERIFY_FAILED`，重新运行 `npx -y github:OpenX123/openx-skill` 获取新安装器。v1.2.2 起，安装器、手动更新和定时更新访问 GitHub 时，如果 Python 不能验证证书，会自动用 macOS 自带的 `/usr/bin/curl` 重新验证并下载。看到重试提示后，先看最终结果。安装完成后用 `openx doctor` 检查版本。
+旧版每次提示“Python 证书校验失败，改用 macOS 系统 curl 验证并下载”，随后显示“已是最新版本”，说明系统下载已成功。1.3.0 的 GitHub 安装器、手动更新和定时更新在 macOS 上优先使用 `/usr/bin/curl`，只在该程序缺失时改用 Python。若系统校验失败，仍会报告错误并停止该次下载。
+
+已通过 GitHub 安装旧版的用户，可在新安装包的解压目录执行 `python3 -B -X utf8 scripts/setup.py --github update --local`，再运行 `openx doctor` 核对版本。请使用原安装时的 Python。若本地试用版高于当前正式版，`stable` 渠道更新会保留试用版，待相同或更新版本正式发布后再正常更新。
 
 如果系统工具也无法验证，请核对系统时间、网络代理和钥匙串里的可信根证书。python.org 安装的 Python 可运行对应版本目录中的 `Install Certificates.command`。如错误发生在 pip 安装 PyYAML 时，请先解决该 Python 环境的依赖下载问题。不要关闭证书校验。
 
@@ -84,7 +123,7 @@ cd openx-skill
 
 使用 GitHub 直装的电脑按[上表](#用-npx-从-github-安装)运行 `openx update`。下文的跟踪分支和快进规则适用于 Git 克隆。
 
-每台电脑克隆同一可信仓库并跟踪同一发布分支。首次安装后，`update` 检查源码工作区，获取跟踪分支，只接受快进，重新运行新版本的管理脚本，同步登记过的技能和已启用的全局钩子。未提交、分叉、领先和网络错误会中止远端更新。Git 快进和客户端部署分两步进行，部署失败会回滚这一批客户端变更，保留已快进的源码供检查。ZIP 和无跟踪分支的目录只从当前本地文件更新。使用 ZIP 时，在新版解压目录执行 `update --local` 即可。
+每台电脑克隆同一可信仓库并跟踪同一发布分支。首次安装后，`update` 检查源码工作区，获取跟踪分支，只接受快进，重新运行新版本的管理脚本，按下文的全套或按需规则更新技能和已启用的全局钩子。未提交、分叉、领先和网络错误会中止远端更新。Git 快进和客户端部署分两步进行，部署失败会回滚这一批客户端变更，保留已快进的源码供检查。ZIP 和无跟踪分支的目录只从当前本地文件更新。使用 ZIP 时，在新版解压目录执行 `update --local` 即可。
 
 定时更新需显式启用，要求已有安装和跟踪分支。只为信任的仓库启用，因为快进后会执行更新的脚本。每天当地时间 10:00 由 Windows 任务计划程序、macOS 用户 LaunchAgent 或 Linux 的 systemd 用户定时器运行。定时任务需有非交互式读取上游的权限。移动仓库、切换解释器或卸载前，先用原目录的入口取消定时更新。没有用户定时器的环境可以手动运行 `update`。推送检查和日常问答都不会触发联网更新。
 
@@ -107,8 +146,11 @@ $openx-bro 刚才到底改好了什么，还有哪些没验证
 | [深度追问](skills/openx-grill/SKILL.md) | [测试驱动](skills/openx-tdd/SKILL.md) | [故障排查](skills/openx-debug/SKILL.md) |
 | [术语提炼](skills/openx-reframe/SKILL.md) | [工作交接](skills/openx-handoff/SKILL.md) | [工作复盘](skills/openx-reflect/SKILL.md) |
 | [需求深化](skills/openx-sharpen/SKILL.md) | [说人话](skills/openx-bro/SKILL.md) | [规则精简](skills/openx-prune/SKILL.md) |
-| [规格编写](skills/openx-spec/SKILL.md) | | [架构改进](skills/openx-architecture/SKILL.md) |
-| [任务拆解](skills/openx-tickets/SKILL.md) | | |
+| [规格编写](skills/openx-spec/SKILL.md) | [任务实施](skills/openx-implement/SKILL.md) | [架构改进](skills/openx-architecture/SKILL.md) |
+| [任务拆解](skills/openx-tickets/SKILL.md) | [验证地图维护](skills/openx-maintain-verify/SKILL.md) | [重复错误治理](skills/openx-prevent/SKILL.md) |
+| [领域建模](skills/openx-domain/SKILL.md) | | |
+| [一手资料调研](skills/openx-research/SKILL.md) | | |
+| [原型实验](skills/openx-prototype/SKILL.md) | | |
 
 ## 均衡模式
 
@@ -117,12 +159,12 @@ $openx-bro 刚才到底改好了什么，还有哪些没验证
 | 客户端选择方式 | 入口 | 什么时候用 |
 | --- | --- | --- |
 | 仅点名 | `openx` | 明确希望协调多个步骤。只问方案时停在方案和验收条件 |
-| 仅点名 | `understand`、`reframe`、`sharpen`、`tdd`、`verify`、`debug`、`prune`、`architecture` | 加上 `openx-` 前缀单独调用。总入口在需要时也能直接完成相应的方法，不依赖嵌套调用 |
+| 仅点名 | `understand`、`reframe`、`sharpen`、`tdd`、`verify`、`debug`、`prune`、`architecture`、`domain`、`research`、`prototype`、`implement`、`maintain-verify`、`prevent` | 加上 `openx-` 前缀单独调用。总入口在需要时也能直接完成相应的方法，不依赖嵌套调用 |
 | 明确意图可自动选择 | `grill`、`spec`、`tickets`、`handoff`、`bro`、`review`、`reflect` | 直接要求深入追问、写规格、拆工单、交接、通俗重述、代码审核、Git 提交或推送前检查、工作复盘 |
 
 [总入口](skills/openx/SKILL.md)按用户要的结果决定何时停止。单项技能完成即停，不自动进入下一阶段。高风险的一行修改只增加针对性的检查。跨模块工作需要协调时才按需加载[复杂任务方法](skills/openx/references/workflow.md)。有授权、明确独立产出、可分离的写入范围且并行或独立复核有实际收益时才考虑多个 Agent。
 
-自动选择受宿主和模型影响，不能保证每句自然语言都命中。只想做某件事建议点名。这里的开关只约束 OpenX，自带工具或其他已安装技能有各自的策略。全套 16 个入口仍在菜单里，不能用自动候选数推算实际词元消耗。
+自动选择受宿主和模型影响，不能保证每句自然语言都命中。只想做某件事建议点名。这里的开关只约束 OpenX，自带工具或其他已安装技能有各自的策略。全套 22 个入口仍在菜单里，不能用自动候选数推算实际词元消耗。
 
 ## Git 提交与推送前的轻量检查
 
@@ -170,8 +212,8 @@ python scripts/openx.py status --client codex --client claude
 python scripts/openx.py update --client codex --client claude
 
 # 独立安装一项或一个分组到指定技能父目录，以下是可选示例
-python scripts/openx.py install openx-grill --target .output/demo/skills --mode copy
-python scripts/openx.py install --group design --target .output/demo/skills --mode copy
+python scripts/openx.py install openx-grill --target .openx/output/demo/skills --mode copy
+python scripts/openx.py install --group design --target .openx/output/demo/skills --mode copy
 
 # 仅移除已登记的 OpenX 项，保留源码
 python scripts/openx.py remove --all --client codex --client claude
@@ -180,20 +222,22 @@ python scripts/openx.py remove --all --client codex --client claude
 分组名为 `main`、`design`、`implementation`、`review`。安装与移除需要指明技能名、分组或 `--all`。用 `--home <目录>` 在项目或隔离环境中安装。避免在用户级和项目级重复安装。安装后用新会话检查列表和调用。
 
 - [Codex](https://developers.openai.com/codex/skills/) 与 [Cursor 的技能文档](https://cursor.com/docs/context/skills)均列出 `.agents/skills`。本项目将 `codex`、`cursor`、`agents` 映射到该共同目录，选择其一就会影响共用它的客户端。若目标版本只读 `.cursor/skills`，使用 `--target` 指向其专用目录并避免重复安装。
-- [Claude Code](https://code.claude.com/docs/en/skills) 使用 `.claude/skills`。分发时为 9 个仅点名入口补充 `disable-model-invocation: true`。Codex 的界面与选择策略由各入口的 `agents/openai.yaml` 给出。请使用安装工具或分发包，直接复制开发目录会缺少部分客户端的开关。
-- 每个目标的 `.openx-install.json` 登记副本摘要或链接归属。遇到未登记的同名项、修改过的副本、替换过的链接时会停止。更新只处理已安装项，切换链接与副本用 `install --mode`。更新从当前本地源码读取，不自动访问网络。
-- 链接模式在 Windows 上使用目录联接，其他系统使用符号链接。7 个自动候选直接共享源码，9 个仅点名入口链接到 `.openx/cache/linked/` 下按内容生成的版本。保留仓库和该目录，修改后执行 `sync` 和 `update`，再开新会话。移动仓库或清理之前先移除链接，或切换成副本。
+- [Claude Code](https://code.claude.com/docs/en/skills) 使用 `.claude/skills`。分发时为 15 个仅点名入口补充 `disable-model-invocation: true`。Codex 的界面与选择策略由各入口的 `agents/openai.yaml` 给出。请使用安装工具或分发包，直接复制开发目录会缺少部分客户端的开关。
+- 每个目标的 `.openx-install.json` 登记副本摘要或链接归属。遇到未登记的同名项、修改过的副本、替换过的链接时会停止。全套安装跟随发布清单补齐新增项。按名称、分组安装或单项移除后仅更新已登记项。未记录选择的旧安装只有在归属一致、模式相同、精确匹配旧 16 项时才视作全套。切换链接与副本用 `install --mode`。更新从当前本地源码读取，不自动访问网络。
+- 链接模式在 Windows 上使用目录联接，其他系统使用符号链接。7 个自动候选直接共享源码，15 个仅点名入口链接到 `.openx/cache/linked/` 下按内容生成的版本。保留仓库和该目录，修改后执行 `sync` 和 `update`，再开新会话。移动仓库或清理之前先移除链接，或切换成副本。
 
 ## 开发与验收
 
 每个入口的 `SKILL.md` 维护中文描述、分组、触发类型及正文。菜单显示名与英文技能名一致，例如 `openx-debug`，说明和默认提示使用中文。修改后运行以下命令，生成总入口索引和展示配置，再执行检查。生成的资源随技能分发，无需安装上游项目。
 
 ```powershell
+python -B -X utf8 tools/upstream.py --sync
 python scripts/openx.py sync
+python -B -X utf8 tools/upstream.py
 python scripts/openx.py check
 python -B -X utf8 -m unittest discover -s tests -v
-python scripts/openx.py pack .output/openx-skills.zip
-python scripts/openx.py pack --installer .output/openx-installer.zip
+python scripts/openx.py pack .openx/output/openx-skills.zip
+python scripts/openx.py pack --installer .openx/output/openx-installer.zip
 ```
 
 以上命令生成的两个压缩包都在根目录附带 `LICENSE`。带安装器的包包含技能源码、客户端映射和安装工具，使用上面的一键安装命令。独立技能包将已适配客户端的技能放在 `skills/` 下。解压后将需要的技能子目录放入目标客户端的技能父目录，保留同名项并先检查归属。手动解压不会登记到安装器，后续需自行管理。打包命令拒绝覆盖同名压缩包。
@@ -211,11 +255,11 @@ python -B -X utf8 tests/live_triggers.py claude concept locate graph status prog
 python -B -X utf8 tests/live_triggers.py codex concept small manual risk workflow
 ```
 
-使用 `python scripts/openx.py check <技能目录>` 检查生成的项目验证技能。任务依赖检查、工作区指纹、验证技能生成分别附在对应技能目录下。正式成果优先依照项目现有规则保存。默认位置、验收场景与实现记录见[产品设计](.openx/specs/openx-skills-v1.md)及[实测报告](docs/acceptance.md)。
+使用 `python scripts/openx.py check <技能目录>` 检查生成的项目验证技能。任务依赖检查、工作区指纹、验证技能生成分别附在对应技能目录下。正式成果优先依照项目现有规则保存。当前路径见[工作目录](docs/phase4.md)。初始设计与历史验收记录见[产品设计](.openx/specs/openx-skills-v1.md)及[实测报告](docs/acceptance.md)。
 
 ## 参考来源
 
-两份上游源码仅供本地查阅，均保留独立的 Git 仓库。主仓库已忽略整个 `references/` 目录和本地笔记 `参考.md`，请勿强制添加或作为子模块提交。设计借鉴见[产品设计](.openx/specs/openx-skills-v1.md)。
+第二阶段在 [methods](methods) 维护共享中文方法，[固定来源与差异](upstream/sources.json)记录 Git 对象、适配理由和验收编号。每个入口携带所需材料与完整上游许可，核对[使用说明](docs/phase2.md)后再同步。两份上游检出仅供本地查阅，均保留独立的 Git 仓库。主仓库已忽略整个 `references/` 目录和本地笔记 `参考.md`，请勿强制添加或作为子模块提交。设计借鉴见[产品设计](.openx/specs/openx-skills-v1.md)。
 
 | 上游 | 本地查阅目录 |
 | --- | --- |
@@ -248,4 +292,4 @@ git clone --depth 1 https://github.com/mattpocock/skills.git references/mattpoco
 
 ## 开源协议
 
-OpenX Skills 采用 [MIT 许可证](LICENSE)。本地参考仓库各自遵循其上游许可证。
+OpenX Skills 采用 [MIT 许可证](LICENSE)。中文改编部分另附 [pstack 许可](upstream/pstack.md) 和 [Matt Pocock 许可](upstream/matt.md)。独立分发时保留入口内的 `references/NOTICE.md`。

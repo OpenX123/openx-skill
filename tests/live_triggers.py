@@ -29,6 +29,12 @@ CASES = {
     "reflect": ("请复盘这次开发协作。我们三次忘了核对下载内容，给出一条改进建议。", "openx-reflect"),
     "small": ("@openx 把拼写错误 dowload 改正确，只回复正确拼写。", "openx"),
     "manual": ("@openx-tdd 只设计一个导出全部订单的失败用例，不写代码。", "openx-tdd"),
+    "domain": ("@openx-domain 订单和订单项的取消有什么区别？只给词表草案。", "openx-domain"),
+    "research": ("@openx-research 仅以本地 README 为依据，列两条有原文位置的主张。", "openx-research"),
+    "prototype": ("@openx-prototype 比较两种导出交互，只给原型实验方案。", "openx-prototype"),
+    "implement": ("@openx-implement T1 已就绪，T2 依赖 T1。只判断当前可执行项。", "openx-implement"),
+    "maintain": ("@openx-maintain-verify 只解释如何查验证地图漏跑，不操作。", "openx-maintain-verify"),
+    "prevent": ("@openx-prevent 只有一次历史错误，可以据此制定全局规则吗？只给判断。", "openx-prevent"),
     "risk": ("@openx 计费从向上取整改为四舍五入，只有一行，建议验证哪些边界？只给建议。", "openx"),
     "workflow": ("@openx 请用完整流程设计跨模块的订单导出与权限审核，列出两项依赖与验收标准。只在聊天中给方案，不实施。", "openx"),
 }
@@ -36,7 +42,7 @@ CASES = {
 
 def resources(command):
     # 项目名 openx-skill 和 .openx/cache 只是路径组成部分，不能算作两个技能。
-    return re.findall(r"(?<![\w.-])(openx(?:-[a-z]+)?)[/\\]+(?:SKILL\.md\b|(?:references|assets|scripts)[/\\])",
+    return re.findall(r"(?<![\w.-])(openx(?:-[a-z0-9]+)*)[/\\]+(?:SKILL\.md\b|(?:references|assets|scripts)[/\\])",
                       command, re.I)
 
 

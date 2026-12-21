@@ -1,0 +1,14 @@
+# openx begin
+/handoffs/
+/reviews/
+/prototypes/
+/retrospectives/
+/output/
+/scratch/
+/cache/
+/verification/**
+!/verification/**/
+!/verification/**/README.md
+/verification/**/evidence/
+/verification/**/logs/
+# openx end

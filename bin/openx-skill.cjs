@@ -18,6 +18,7 @@ function run(args) {
   install       安装或重新安装技能和全局 Git 推送检查（默认）
   update        从 GitHub 更新已登记的技能、管理器和钩子
   doctor        只读检查环境、技能和钩子
+  workspace     项目资料索引与本地目录，默认只读，可选 check、init、index、prepare 类别
   uninstall     卸载已登记的技能和配套工具
   schedule      每天当地时间 10:00 从 GitHub 更新
   unschedule    取消定时更新

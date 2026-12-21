@@ -29,15 +29,19 @@ jobs:
         run: |
           python -c 'import json, os, re; tag = os.environ["GITHUB_REF_NAME"]; assert re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag == "v" + json.load(open("package.json"))["version"]'
           python -m pip install -r requirements.txt
-          python -B -X utf8 scripts/openx.py pack --installer .output/openx-installer.zip
-          python -B -X utf8 scripts/openx.py pack .output/openx-skills.zip
-          python -B -c 'import sys; sys.path.insert(0, "scripts"); import github_source; github_source.build_manifest(".output")'
-          cd .output
+          python -B -X utf8 scripts/openx.py pack --installer .openx/output/openx-installer.zip
+          python -B -X utf8 scripts/openx.py pack .openx/output/openx-skills.zip
+          python -B -c 'import sys; sys.path.insert(0, "scripts"); import github_source; github_source.build_manifest(".openx/output")'
+          cd .openx/output
           sha256sum openx-installer.zip openx-skills.zip openx-runtime.json > SHA256SUMS.txt
       - name: Publish both ZIPs and their checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          options=()
+          if [[ -f "$notes" ]]; then
+            options+=(--notes-file "$notes")
+          fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "OpenX Skills $GITHUB_REF_NAME" \
-            --notes '菜单使用英文技能名和中文说明。故障排查入口为 openx-debug。从 v1.2.2 及更早版本升级时，请运行一次 `npx -y github:OpenX123/openx-skill#'"$GITHUB_REF_NAME"' --channel stable`，再运行 `openx doctor`。旧更新器会拒绝英文菜单名。' \
-            --generate-notes .output/openx-installer.zip .output/openx-skills.zip .output/openx-runtime.json .output/SHA256SUMS.txt
+            "${options[@]}" --generate-notes .openx/output/openx-installer.zip .openx/output/openx-skills.zip .openx/output/openx-runtime.json .openx/output/SHA256SUMS.txt

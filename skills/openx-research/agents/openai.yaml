@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-research"
+  short_description: "点名调研技术问题、比对版本或核查主张时，查一手资料并逐项标注出处。普通释义无需建立报告。"
+  default_prompt: "使用 $openx-research 帮我完成一手资料调研，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

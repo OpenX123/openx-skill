@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-prevent"
+  short_description: "点名要求防止同类错误反复出现时，查找至少两次独立实例，验证能拦旧错且放行正常行为的约束。"
+  default_prompt: "使用 $openx-prevent 帮我完成重复错误治理，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 from zipfile import BadZipFile
@@ -81,6 +82,15 @@ def switch(cli, stage, old, state, isolated, finish):
             launcher.configure_path(old.get("profile"), remove=True)
         except (OSError, ValueError) as exc:
             print("请检查原 PATH 配置 ·", exc)
+
+
+def trial_ahead(local, release):
+    """只比较明确的本地三段版本与正式标签，不给 main 提交或预发布版推断顺序。"""
+    current = re.fullmatch(r"local-(\d+)\.(\d+)\.(\d+)", local)
+    stable = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", release)
+    if not current or not stable:
+        return False
+    return tuple(map(int, current.groups())) > tuple(map(int, stable.groups()))
 
 
 def run(args):
@@ -169,6 +179,10 @@ def run(args):
         else:
             try:
                 revision, url, checksum, runtime = github_source.resolve(channel)
+                if (updating and channel == old.get("channel") == "stable"
+                        and trial_ahead(old.get("revision", ""), revision)):
+                    print(f"保留本地试用版 {old['revision'].removeprefix('local-')}，当前正式版为 {revision}")
+                    return 0 if args.scheduled else report()
                 if (updating and old.get("revision") == revision and channel == old.get("channel")
                         and all(item.get("github") == revision for root in roots for item in installs[root].values())):
                     print("已是最新版本 ·", channel, revision)

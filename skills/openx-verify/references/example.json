@@ -1,0 +1,12 @@
+{
+  "slug": "orders",
+  "app": "订单",
+  "surface": "列表与导出",
+  "launch": "按项目开发说明在隔离目录启动订单服务，加载固定样本。",
+  "ready": "核实实例版本、测试账号和列表有两条授权订单，异常时停止操作。",
+  "cleanup": "关闭本轮服务，删除本轮样本，保留脱敏结果。",
+  "features": [
+    {"id":"list","title":"列表","precondition":"以测试账号登录","drive":"打开订单列表","expected":"只显示甲和乙","evidence":"保留脱敏列表截图"},
+    {"id":"export","title":"下载","precondition":"确认列表显示两条","drive":"导出全部订单","expected":"解析结果只包含甲和乙各一次","evidence":"保存标识集合比对结果"}
+  ]
+}

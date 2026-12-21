@@ -11,6 +11,9 @@ import unittest
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+GROUPS = json.loads((ROOT / "skills/openx/references/release.json").read_bytes())
+ENTRIES = {n for group in GROUPS.values() for n in group}
+COUNT = len(ENTRIES)
 sys.path.insert(0, str(ROOT / "scripts"))
 from schedule import units
 
@@ -60,14 +63,14 @@ class Setup(unittest.TestCase):
         self.setup(src, "--client", "codex", "--client", "cursor", "--client", "claude", wrapper=True)
         report = self.setup(src, "doctor")
         self.assertIn("已同步", report)
-        self.assertEqual(report.count("16/16"), 2)
+        self.assertEqual(report.count(f"{COUNT}/{COUNT}"), 2)
         self.assertFalse((self.tmp / ".config/openx/git/prepush.py").exists())
         self.assertFalse((self.tmp / ".gitconfig").exists())
         self.assertIn("仅从本地包", self.setup(src, "update"))
         src.rename(self.tmp / "moved")
         for target in (".agents", ".claude"):
             path = self.home / target / "skills"
-            self.assertEqual(len(list(path.glob("openx*/SKILL.md"))), 16)
+            self.assertEqual(len(list(path.glob("openx*/SKILL.md"))), COUNT)
             records = json.loads((path / ".openx-install.json").read_text(encoding="utf8"))
             self.assertEqual({v["mode"] for v in records.values()}, {"copy"})
         self.assertTrue((self.home / ".config/openx/git/prepush.py").is_file())

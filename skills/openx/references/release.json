@@ -1,0 +1,32 @@
+{
+  "main": [
+    "openx"
+  ],
+  "design": [
+    "openx-domain",
+    "openx-grill",
+    "openx-prototype",
+    "openx-reframe",
+    "openx-research",
+    "openx-sharpen",
+    "openx-spec",
+    "openx-tickets",
+    "openx-understand"
+  ],
+  "implementation": [
+    "openx-bro",
+    "openx-handoff",
+    "openx-implement",
+    "openx-maintain-verify",
+    "openx-tdd",
+    "openx-verify"
+  ],
+  "review": [
+    "openx-architecture",
+    "openx-debug",
+    "openx-prevent",
+    "openx-prune",
+    "openx-reflect",
+    "openx-review"
+  ]
+}

@@ -12,6 +12,9 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+GROUPS = json.loads((ROOT / "skills/openx/references/release.json").read_bytes())
+ENTRIES = {n for group in GROUPS.values() for n in group}
+COUNT = len(ENTRIES)
 sys.path.insert(0, str(ROOT / "scripts"))
 import schedule
 
@@ -66,9 +69,9 @@ class Npm(unittest.TestCase):
         self.assertCountEqual(before, [path.read_bytes() for path in backups])
         for path in manifests:
             records = json.loads(path.read_bytes())
-            self.assertEqual(len(records), 16)
+            self.assertEqual(len(records), COUNT)
             self.assertTrue(all(item["mode"] == "copy" and item["github"] for item in records.values()))
-        self.assertEqual(self.installed("doctor").count("16/16"), 2)
+        self.assertEqual(self.installed("doctor").count(f"{COUNT}/{COUNT}"), 2)
         self.installed("uninstall")
 
     def test_pack_and_lifecycle(self):
@@ -78,7 +81,8 @@ class Npm(unittest.TestCase):
                     "requirements.txt", "bin/openx-skill.cjs"}
         expected.update(f"scripts/{s}.py" for s in ("setup", "openx", "catalog", "doctor", "install",
                                           "schedule", "manager", "github_source", "launcher"))
-        for pattern in ("*/SKILL.md", "*/agents/openai.yaml", "*/scripts/*.py", "*/assets/*.md", "*/references/*.md"):
+        for pattern in ("*/SKILL.md", "*/agents/openai.yaml", "*/scripts/**/*.py", "*/assets/**/*.md",
+                        "*/references/**/*.md", "*/references/**/*.json", "*/references/**/*.tsv"):
             expected.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "skills").glob(pattern))
         self.assertEqual(files, expected)
         self.assertEqual(self.cli("--version").strip(), data["version"])
@@ -89,15 +93,15 @@ class Npm(unittest.TestCase):
         self.assertTrue(runtime.is_file())
         # 清空 npx 缓存之后，本地管理器仍应工作。
         shutil.rmtree(self.tmp / "cache")
-        self.assertEqual(self.installed("doctor").count("16/16"), 2)
+        self.assertEqual(self.installed("doctor").count(f"{COUNT}/{COUNT}"), 2)
         self.assertIn(data["version"], self.installed("--version"))
         self.assertIn("定时任务", self.installed("schedule", ok=False))
         self.assertIn("缓存", self.cli("--mode", "link", ok=False))
         for name in (".agents", ".claude"):
             folder = self.home / name / "skills"
             docs = list(folder.glob("openx*/SKILL.md"))
-            self.assertEqual(len(docs), 16)
-            self.assertEqual(sum("disable-model-invocation: true" in f.read_text("utf8") for f in docs), 9)
+            self.assertEqual(len(docs), COUNT)
+            self.assertEqual(sum("disable-model-invocation: true" in f.read_text("utf8") for f in docs), COUNT - 7)
             self.assertTrue(all(not f.parent.is_symlink() for f in docs))
         self.installed("uninstall", "--client", "claude")
         self.assertTrue(runtime.is_file())

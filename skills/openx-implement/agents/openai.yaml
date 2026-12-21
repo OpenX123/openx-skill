@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-implement"
+  short_description: "点名执行已经确定的规格、任务图或单项计划时使用。查询状态、只做规划或评审时跳过。"
+  default_prompt: "使用 $openx-implement 帮我完成任务实施，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

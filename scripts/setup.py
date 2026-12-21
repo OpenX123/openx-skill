@@ -157,7 +157,17 @@ def run(args):
 
 def main():
     github = "--github" in sys.argv[1:]
-    parser = argparse.ArgumentParser(prog="openx" if github else None, description=__doc__)
+    # 启动器在用户命令前加 --github，隔离安装还会加 --home 路径。
+    argv = sys.argv[1:]
+    if argv[:1] == ["--github"]:
+        argv = argv[1:]
+    if argv[:1] == ["--home"]:
+        argv = argv[2:]
+    if argv[:1] == ["workspace"]:
+        script = ROOT / "skills/openx/scripts/workspace.py"
+        return subprocess.call([sys.executable, "-ISB", "-X", "utf8", script, *argv[1:]])
+    parser = argparse.ArgumentParser(prog="openx" if github else None, description=__doc__,
+                                     epilog="工作目录 · openx workspace [status|check|init|index|prepare 类别]")
     parser.add_argument("--github", action="store_true", help=argparse.SUPPRESS)
     if github:
         version = json.loads((ROOT / "package.json").read_text("utf8"))["version"]

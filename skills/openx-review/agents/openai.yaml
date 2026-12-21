@@ -1,6 +1,6 @@
 interface:
   display_name: "openx-review"
-  short_description: "明确要求代码审核、Git 提交或推送时使用。提交或推送前只做轻量检查。查看状态、解释命令和普通修改跳过。"
+  short_description: "审核已提交的变更、评审分支或 PR，分别核对项目规范和需求。也可做提交前检查。"
   default_prompt: "使用 $openx-review 帮我完成代码审核，请用中文说明结果。"
 policy:
   allow_implicit_invocation: true

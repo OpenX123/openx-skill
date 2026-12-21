@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-prototype"
+  short_description: "点名制作一次性原型、比较界面或验证状态与技术取舍时使用。先确定要回答的问题，避免直接转为正式开发。"
+  default_prompt: "使用 $openx-prototype 帮我完成原型实验，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

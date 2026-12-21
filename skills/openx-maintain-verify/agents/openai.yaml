@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-maintain-verify"
+  short_description: "点名维护已有验证技能时，核对功能地图与真实入口，逐项复跑，分清文档、驱动和产品问题。"
+  default_prompt: "使用 $openx-maintain-verify 帮我完成验证地图维护，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false

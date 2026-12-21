@@ -40,13 +40,26 @@ def mac_download(url):
     # 固定系统程序，忽略个人 curl 配置，重定向也只允许 HTTPS。
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "download"
-        response = subprocess.run([
+        headers = Path(folder) / "headers"
+        args = [
             "/usr/bin/curl", "--disable", "--silent", "--location", "--fail",
             "--proto", "=https", "--proto-redir", "=https", "--max-time", "30",
+            "--user-agent", "OpenX-Skills", "--dump-header", str(headers),
             "--max-filesize", str(LIMIT), "--output", str(path), "--write-out", "%{http_code}", url
-        ], capture_output=True)
+        ]
+        try:
+            response = subprocess.run(args, capture_output=True)
+        except FileNotFoundError:
+            # 只在系统程序缺失时换用 Python。证书或网络错误直接报告。
+            return python_download(url)
         if response.returncode == 22 and response.stdout.isdigit():
-            raise http_failure(int(response.stdout), {})
+            code = int(response.stdout)
+            if code == 403 and headers.is_file():
+                from email.parser import BytesHeaderParser
+                # 仅解析最后一次重定向的响应，避免误用代理或中间跳转的限额。
+                block = headers.read_bytes().replace(b"\r\n", b"\n").strip().split(b"\n\n")[-1]
+                raise http_failure(code, BytesHeaderParser().parsebytes(block.partition(b"\n")[2]))
+            raise http_failure(code, {})
         if response.returncode == 28:
             raise NetworkError("连接 GitHub 超时，请检查网络和代理后重试")
         if response.returncode == 63:
@@ -59,31 +72,31 @@ def mac_download(url):
             return stream.read(LIMIT + 1)
 
 
+def python_download(url):
+    request = Request(url, headers={"User-Agent": "OpenX-Skills"})
+    try:
+        with urlopen(request, timeout=30) as response:
+            if not response.geturl().startswith("https://"):
+                raise ValueError("下载地址不是 HTTPS")
+            return response.read(LIMIT + 1)
+    except HTTPError as exc:
+        raise http_failure(exc.code, exc.headers or {}) from exc
+    except OSError as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            raise NetworkError("GitHub 证书校验失败，请检查 Python 信任的根证书及代理设置") from exc
+        if isinstance(reason, TimeoutError):
+            raise NetworkError("连接 GitHub 超时，请检查网络和代理后重试") from exc
+        raise NetworkError("无法连接 GitHub，请检查网络、DNS 和代理设置") from exc
+
+
 def fetch(url):
     if not url.startswith("https://"):
         raise ValueError("下载地址不是 HTTPS")
     if url.startswith(API + "/"):
         # GitHub 的共享缓存可能忽略 no-cache。仅刷新版本指针，ZIP 继续按提交或标签缓存。
         url += f"?_={int(time.time())}"
-    request = Request(url, headers={"User-Agent": "OpenX-Skills"})
-    try:
-        with urlopen(request, timeout=30) as response:
-            if not response.geturl().startswith("https://"):
-                raise ValueError("下载地址不是 HTTPS")
-            data = response.read(LIMIT + 1)
-    except HTTPError as exc:
-        raise http_failure(exc.code, exc.headers or {}) from exc
-    except OSError as exc:
-        reason = getattr(exc, "reason", exc)
-        if isinstance(reason, ssl.SSLCertVerificationError):
-            if sys.platform != "darwin":
-                raise NetworkError("GitHub 证书校验失败，请检查 Python 信任的根证书及代理设置") from exc
-            print("Python 证书校验失败，改用 macOS 系统 curl 验证并下载", file=sys.stderr)
-            data = mac_download(url)
-        elif isinstance(reason, TimeoutError):
-            raise NetworkError("连接 GitHub 超时，请检查网络和代理后重试") from exc
-        else:
-            raise NetworkError("无法连接 GitHub，请检查网络、DNS 和代理设置") from exc
+    data = mac_download(url) if sys.platform == "darwin" else python_download(url)
     if len(data) > LIMIT:
         raise ValueError("GitHub 响应超过大小限制")
     return data

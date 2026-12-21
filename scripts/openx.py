@@ -11,7 +11,7 @@ if dependencies().is_dir():
     sys.path.insert(0, str(dependencies()))
 import yaml
 
-from catalog import ROOT, GROUPS, SOURCE, allow_implicit, catalog, check_skill
+from catalog import ROOT, GROUPS, SOURCE, allow_implicit, catalog, check_skill, packable
 from install import adapted, deploy, digest, link
 
 
@@ -29,10 +29,7 @@ def pack(items, path, installer=False):
         check_skill(folder, distributed=not installer)
         for file in sorted(folder.rglob("*")):
             rel = file.relative_to(folder)
-            if (file.is_file() and (rel.as_posix() == "SKILL.md" or
-                    rel.parts[0] in ("agents", "scripts", "assets", "references"))
-                    and not any(part.startswith(".") or part == "__pycache__" for part in rel.parts)
-                    and file.suffix != ".pyc"):
+            if file.is_file() and packable(rel):
                 files.append((file, f"skills/{name}/{rel.as_posix()}"))
     extras = ["LICENSE"]
     if installer:
@@ -109,7 +106,8 @@ def main():
                         path = args.home / other / "skills" / name
                         if os.path.lexists(path) and path.parent.resolve() != root.resolve():
                             parser.error(f"其他发现目录存在同名技能 {path}，请先核实归属")
-    deploy(args.action, roots, selected, getattr(args, "mode", "link"))
+    deploy(args.action, roots, selected, getattr(args, "mode", "link"),
+           suite=args.all or (args.action == "update" and not selections))
 
 
 if __name__ == "__main__":

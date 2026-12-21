@@ -1,0 +1,611 @@
+{
+  "sources": {
+    "pstack": {
+      "repo": "cursor/plugins",
+      "commit": "6e5454d3122958dd6a90e7299668a37cf2440ec3",
+      "scope": "pstack/skills",
+      "license": "pstack/LICENSE",
+      "license_sha256": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+      "files": {
+        "pstack/LICENSE": "6b5400237fdf6545be0b8fae370d6f2fcff8fb25",
+        "pstack/skills/architect/SKILL.md": "0c1a1338ff46497bf9086abab9dd9c44d244cd66",
+        "pstack/skills/benchmark-checklist/SKILL.md": "88546fa684c003625a13d61b975ced97b8fcb90e",
+        "pstack/skills/blast-radius/SKILL.md": "1f5c95140597b8aa42fadf165e1aa0bca01639ff",
+        "pstack/skills/bro/SKILL.md": "b1701b778639c08bfc306291d70170c525c66a68",
+        "pstack/skills/correct/SKILL.md": "c45e06f48a0982ae19f92c6e83a8cd05988097a3",
+        "pstack/skills/create-verification-skill/SKILL.md": "140d033a001e8d27acd14b06004506c43053b199",
+        "pstack/skills/create-verification-skill/references/feature-map-example/README.md": "fb64570cfab3bbe672fe80925651933ebd57aa33",
+        "pstack/skills/create-verification-skill/references/feature-map-example/create-note.md": "21357566b69223a503d6780a04fb90ce540eae22",
+        "pstack/skills/create-verification-skill/references/feature-map-example/search.md": "1f8e57d3aaf19cf27a9464d55fa72e46bcbc8b0f",
+        "pstack/skills/in-your-own-words/SKILL.md": "4b2a476a9017863032c8dba9d12f0a2026943292",
+        "pstack/skills/maintain-verification-skill/SKILL.md": "a2680b91fead45a0b4963d8c367a854956bea59d",
+        "pstack/skills/no-prose/SKILL.md": "fb8360ac759260d643a7e66bfb97d9ed2b7d07b4",
+        "pstack/skills/poteto-mode/SKILL.md": "82a1941713eb18905b93f7c5b2004664f6722898",
+        "pstack/skills/poteto-mode/playbooks/bug-fix.md": "0e9e734ed6e940a7ac512befb73f03bb7e6a150c",
+        "pstack/skills/poteto-mode/playbooks/eval.md": "89d25f58f342bdb36bff2d5921925463b30c22ae",
+        "pstack/skills/poteto-mode/playbooks/feature.md": "27d76a56eb074ed1d8910b289b318d1aa0b80c0a",
+        "pstack/skills/poteto-mode/playbooks/investigation.md": "854d56f69388e24d0d9262cb6b545e1484873ca1",
+        "pstack/skills/poteto-mode/playbooks/multi-phase-plan.md": "8ddcfc7aec9ab5fc5962b1037d58880e09ca7307",
+        "pstack/skills/poteto-mode/playbooks/pause-safely.md": "9d1c5f8303976fff40de099f7f28185909430c11",
+        "pstack/skills/poteto-mode/playbooks/perf-issue.md": "f5264c29516b7c6b63369369f58e07c8db5c0773",
+        "pstack/skills/poteto-mode/playbooks/prototype.md": "18bedc7e9249d180f9198d5b4b13e3817d41d281",
+        "pstack/skills/poteto-mode/playbooks/refactoring.md": "d4db06bb057f7b8a7df68d90896d9078a0656938",
+        "pstack/skills/poteto-mode/playbooks/session-pickup.md": "fcde2b226265e3597b9ca8681864aa7e0868e464",
+        "pstack/skills/principle-attack-the-premise/SKILL.md": "5ee25b02e701ca3e304122248a412d2372ab097c",
+        "pstack/skills/principle-boundary-discipline/SKILL.md": "95b2209ce7d15ddbca7c2bf6ef3626ffdc8d595e",
+        "pstack/skills/principle-build-the-lever/SKILL.md": "8f9b5a931b10839ad5ef71ce43d5411c2c7a1f6b",
+        "pstack/skills/principle-encode-lessons-in-structure/SKILL.md": "4a96f77fe70e36cb030f9c5efa142f66877bf58a",
+        "pstack/skills/principle-exhaust-the-design-space/SKILL.md": "395a0839126bb231430a9c9da02ebab5422557d5",
+        "pstack/skills/principle-experience-first/SKILL.md": "5ea51741302cf3af4cc0b90ec70815bd3208dbf2",
+        "pstack/skills/principle-explain-the-number/SKILL.md": "7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b",
+        "pstack/skills/principle-fix-root-causes/SKILL.md": "b5e41168eb5944f583cf1d225e39552a48473dfe",
+        "pstack/skills/principle-foundational-thinking/SKILL.md": "4571b23e34a5037d44c152d966e37650450c9724",
+        "pstack/skills/principle-guard-the-context-window/SKILL.md": "0a1d3cfcf4539fe048887174000fecbf2fa40e81",
+        "pstack/skills/principle-laziness-protocol/SKILL.md": "016c3c7c8dfffd995c1a02135a62248e6625879b",
+        "pstack/skills/principle-make-operations-idempotent/SKILL.md": "7c61fe4b203bfae1de7db570af4c57fd0ba0a3d3",
+        "pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md": "57ddd7b27d06ba4ee9e2d3811880476a18b88df6",
+        "pstack/skills/principle-minimize-reader-load/SKILL.md": "19dd4876d6e92c04caa2729d37ac87ac126d20ed",
+        "pstack/skills/principle-model-the-domain/SKILL.md": "88ba012f47bd51b2db0758c657610d56f871e1ba",
+        "pstack/skills/principle-never-block-on-the-human/SKILL.md": "4f59bdc69f79d536b30b0014a563ed3be05b8b62",
+        "pstack/skills/principle-outcome-oriented-execution/SKILL.md": "c49be0bc74783f0dee013101365ae09b2abb48a2",
+        "pstack/skills/principle-prove-it-works/SKILL.md": "1c293b3c3ad0f7cb021858b17e7588d30a0a1acb",
+        "pstack/skills/principle-redesign-from-first-principles/SKILL.md": "5ca5246cbb0fa08884ce17b0d22c117ae1ad67b8",
+        "pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md": "6a4c3b876b694097a12003996588f557d2b55d0e",
+        "pstack/skills/principle-sequence-verifiable-units/SKILL.md": "3998185a29f287f6f30f0909c98ac4e2af5ddb97",
+        "pstack/skills/principle-subtract-before-you-add/SKILL.md": "b8740ba6f06922d8e7ef3b23f9fb16e0fc4a876f",
+        "pstack/skills/principle-test-behavior-not-implementation/SKILL.md": "094b9427aa64294afd64d83e9495a5ee303631e0",
+        "pstack/skills/principle-type-system-discipline/SKILL.md": "852aab0340246c0d0dfd59ea6be962ce40a31272",
+        "pstack/skills/recall/SKILL.md": "a4ce69d2516715d7205867072d3e00d399fb3419",
+        "pstack/skills/reflect/SKILL.md": "e7bcc3aa18174a4103fdafdf947c8098cc0d8e16",
+        "pstack/skills/reframe/SKILL.md": "57a219851a939cfb1ee46ed74b20a5196a983539",
+        "pstack/skills/sharpen/SKILL.md": "2a03402b704012a626e9351b4db9c05cfd3afd20",
+        "pstack/skills/show-me-your-work/SKILL.md": "bf64d5de06efce56152c4a6030a084213c69b228",
+        "pstack/skills/show-me-your-work/references/decision-log-template.tsv": "db220376ecb8c582a6a4f6575a8f26469603a38d",
+        "pstack/skills/tdd/SKILL.md": "ca6f24c963001d9d518db2936dfe3d12f29b4e94"
+      }
+    },
+    "matt": {
+      "repo": "mattpocock/skills",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "scope": "skills",
+      "license": "LICENSE",
+      "license_sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "files": {
+        "LICENSE": "f1dd2c09108dde1a5f56097cee8461b3ea834499",
+        "skills/engineering/ask-matt/SKILL.md": "91909d289505502c7a1ab9d0738be651a9897f54",
+        "skills/engineering/code-review/SKILL.md": "fff8fcd6ef95b61c3d7deaa2b6d65b5be1a71ef5",
+        "skills/engineering/codebase-design/DEEPENING.md": "cd94075cfd754d147555c5d747a16431ed4c7dd8",
+        "skills/engineering/codebase-design/DESIGN-IT-TWICE.md": "aebdc9f8c05b40d7832de38e2fd8380e1e5507ac",
+        "skills/engineering/codebase-design/SKILL.md": "3f63c8146dd2604b419c929e9876b90c30d410e9",
+        "skills/engineering/diagnosing-bugs/SKILL.md": "d039541ddd1c46e6ddbd662fe99d49b686fc5e12",
+        "skills/engineering/domain-modeling/ADR-FORMAT.md": "274ca5e7f62aea2d3f08be4b10f2e7ebbd2295d6",
+        "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md": "09f5f79d9f625304e51ee93a1940167a582360c1",
+        "skills/engineering/domain-modeling/SKILL.md": "310b16e0b7147a1f566921273829574c11e02b39",
+        "skills/engineering/grill-with-docs/SKILL.md": "62b9efb6f991d1b229adee7506962f13ced0c499",
+        "skills/engineering/implement-spec/SKILL.md": "df8aaa393c2e704f10fddff348fb4699d3d31887",
+        "skills/engineering/implement/SKILL.md": "b67dbe22d62b6cf90d74315d176c4d42db2cc099",
+        "skills/engineering/improve-codebase-architecture/SKILL.md": "a639f12dd5978f3323f81161df96e80c209dc0fd",
+        "skills/engineering/prototype/LOGIC.md": "32be86a0a5d9928db84b3988e55f9debe476ab40",
+        "skills/engineering/prototype/SKILL.md": "ef68f24204c3062ddf76c6450f7fa0713854f77d",
+        "skills/engineering/prototype/UI.md": "3977951663490882c2632b40695d9f59a2fe2408",
+        "skills/engineering/research/SKILL.md": "ffc9eb89849cc4cf74962ce93d786ffd17c6a5dc",
+        "skills/engineering/retro/SKILL.md": "9b22ff709f52cb435371bf75dfafca6fd4d1220d",
+        "skills/engineering/tdd/SKILL.md": "2b63efb42ec0ed6884b33a2e4e0bf9eb3383a1dd",
+        "skills/engineering/tdd/mocking.md": "71cbfee674d93244ce81d1830b930ca9a69200bd",
+        "skills/engineering/tdd/tests.md": "7ab86479f925a1f9e8ba680af33cb3b12e015381",
+        "skills/engineering/to-spec/SKILL.md": "3f52599ae2a4347aee5a07432c2707518e691a7f",
+        "skills/engineering/to-tickets/SKILL.md": "a31c1a46a74faf3c423578f8d5edd529f6be36d6",
+        "skills/productivity/grilling/SKILL.md": "bfbc297f16d840487f8682b91d40cd8004b1f8ce",
+        "skills/productivity/handoff/SKILL.md": "d71825f2bcfb10e2f60ef00866952c9d28213584",
+        "skills/productivity/wait-what/SKILL.md": "9b15cd1a7dda0854ca093e29e3e0de57e241b2ac",
+        "skills/productivity/writing-for-agents/SKILL.md": "a37608daf6e835e767deecfb498facecaaba82ba"
+      }
+    }
+  },
+  "entries": {
+    "openx": {
+      "methods": [
+        "architecture.md",
+        "benchmark.md",
+        "debug.md",
+        "domain.md",
+        "grill.md",
+        "implement.md",
+        "prevent.md",
+        "principles.md",
+        "prototype.md",
+        "prune.md",
+        "reflect.md",
+        "reframe.md",
+        "research.md",
+        "review.md",
+        "spec.md",
+        "tdd.md",
+        "tests.md",
+        "tickets.md",
+        "verify.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/ask-matt/SKILL.md",
+          "skills/engineering/code-review/SKILL.md",
+          "skills/engineering/codebase-design/DEEPENING.md",
+          "skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
+          "skills/engineering/codebase-design/SKILL.md",
+          "skills/engineering/diagnosing-bugs/SKILL.md",
+          "skills/engineering/domain-modeling/ADR-FORMAT.md",
+          "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+          "skills/engineering/domain-modeling/SKILL.md",
+          "skills/engineering/grill-with-docs/SKILL.md",
+          "skills/engineering/implement-spec/SKILL.md",
+          "skills/engineering/implement/SKILL.md",
+          "skills/engineering/improve-codebase-architecture/SKILL.md",
+          "skills/engineering/prototype/LOGIC.md",
+          "skills/engineering/prototype/SKILL.md",
+          "skills/engineering/prototype/UI.md",
+          "skills/engineering/research/SKILL.md",
+          "skills/engineering/retro/SKILL.md",
+          "skills/engineering/tdd/SKILL.md",
+          "skills/engineering/tdd/mocking.md",
+          "skills/engineering/tdd/tests.md",
+          "skills/engineering/to-spec/SKILL.md",
+          "skills/engineering/to-tickets/SKILL.md",
+          "skills/productivity/grilling/SKILL.md",
+          "skills/productivity/writing-for-agents/SKILL.md"
+        ],
+        "pstack": [
+          "pstack/skills/architect/SKILL.md",
+          "pstack/skills/benchmark-checklist/SKILL.md",
+          "pstack/skills/blast-radius/SKILL.md",
+          "pstack/skills/correct/SKILL.md",
+          "pstack/skills/create-verification-skill/SKILL.md",
+          "pstack/skills/maintain-verification-skill/SKILL.md",
+          "pstack/skills/no-prose/SKILL.md",
+          "pstack/skills/poteto-mode/SKILL.md",
+          "pstack/skills/poteto-mode/playbooks/bug-fix.md",
+          "pstack/skills/poteto-mode/playbooks/eval.md",
+          "pstack/skills/poteto-mode/playbooks/feature.md",
+          "pstack/skills/poteto-mode/playbooks/investigation.md",
+          "pstack/skills/poteto-mode/playbooks/multi-phase-plan.md",
+          "pstack/skills/poteto-mode/playbooks/pause-safely.md",
+          "pstack/skills/poteto-mode/playbooks/perf-issue.md",
+          "pstack/skills/poteto-mode/playbooks/prototype.md",
+          "pstack/skills/poteto-mode/playbooks/refactoring.md",
+          "pstack/skills/poteto-mode/playbooks/session-pickup.md",
+          "pstack/skills/principle-attack-the-premise/SKILL.md",
+          "pstack/skills/principle-boundary-discipline/SKILL.md",
+          "pstack/skills/principle-build-the-lever/SKILL.md",
+          "pstack/skills/principle-encode-lessons-in-structure/SKILL.md",
+          "pstack/skills/principle-exhaust-the-design-space/SKILL.md",
+          "pstack/skills/principle-experience-first/SKILL.md",
+          "pstack/skills/principle-explain-the-number/SKILL.md",
+          "pstack/skills/principle-fix-root-causes/SKILL.md",
+          "pstack/skills/principle-foundational-thinking/SKILL.md",
+          "pstack/skills/principle-guard-the-context-window/SKILL.md",
+          "pstack/skills/principle-laziness-protocol/SKILL.md",
+          "pstack/skills/principle-make-operations-idempotent/SKILL.md",
+          "pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+          "pstack/skills/principle-minimize-reader-load/SKILL.md",
+          "pstack/skills/principle-model-the-domain/SKILL.md",
+          "pstack/skills/principle-never-block-on-the-human/SKILL.md",
+          "pstack/skills/principle-outcome-oriented-execution/SKILL.md",
+          "pstack/skills/principle-prove-it-works/SKILL.md",
+          "pstack/skills/principle-redesign-from-first-principles/SKILL.md",
+          "pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md",
+          "pstack/skills/principle-sequence-verifiable-units/SKILL.md",
+          "pstack/skills/principle-subtract-before-you-add/SKILL.md",
+          "pstack/skills/principle-test-behavior-not-implementation/SKILL.md",
+          "pstack/skills/principle-type-system-discipline/SKILL.md",
+          "pstack/skills/reflect/SKILL.md",
+          "pstack/skills/reframe/SKILL.md",
+          "pstack/skills/show-me-your-work/SKILL.md",
+          "pstack/skills/show-me-your-work/references/decision-log-template.tsv",
+          "pstack/skills/tdd/SKILL.md"
+        ]
+      },
+      "difference": "按任务选同包方法，保留简单请求短路。用中文原则索引和原表头，不启动外部自动化。",
+      "cases": [
+        "T19",
+        "T20",
+        "T10",
+        "T03"
+      ]
+    },
+    "openx-bro": {
+      "methods": [],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/bro/SKILL.md"
+        ],
+        "matt": [
+          "skills/productivity/wait-what/SKILL.md"
+        ]
+      },
+      "difference": "用用户自己的词换角度短答，不丢条件和否定。",
+      "cases": [
+        "T19"
+      ]
+    },
+    "openx-understand": {
+      "methods": [],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/in-your-own-words/SKILL.md"
+        ]
+      },
+      "difference": "保留范围与例外，已有共识时不索要确认。",
+      "cases": [
+        "T19"
+      ]
+    },
+    "openx-grill": {
+      "methods": [
+        "domain.md",
+        "grill.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/domain-modeling/ADR-FORMAT.md",
+          "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+          "skills/engineering/domain-modeling/SKILL.md",
+          "skills/engineering/grill-with-docs/SKILL.md",
+          "skills/productivity/grilling/SKILL.md"
+        ]
+      },
+      "difference": "每轮询问全部已解锁项，授权后同步领域记录。",
+      "cases": [
+        "T01",
+        "T02"
+      ]
+    },
+    "openx-reframe": {
+      "methods": [
+        "reframe.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/reframe/SKILL.md"
+        ]
+      },
+      "difference": "恢复数量、邻域与开链要求，证据不够就少列。",
+      "cases": [
+        "T03"
+      ]
+    },
+    "openx-sharpen": {
+      "methods": [
+        "workspace.md"
+      ],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/sharpen/SKILL.md"
+        ]
+      },
+      "difference": "恢复四问和后续实验判据，保持原范围。",
+      "cases": [
+        "T04"
+      ]
+    },
+    "openx-spec": {
+      "methods": [
+        "domain.md",
+        "spec.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/domain-modeling/ADR-FORMAT.md",
+          "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+          "skills/engineering/domain-modeling/SKILL.md",
+          "skills/engineering/to-spec/SKILL.md"
+        ]
+      },
+      "difference": "项目模板补充稳定验收编号，先沿用已确认的测试边界。",
+      "cases": [
+        "T05"
+      ]
+    },
+    "openx-tickets": {
+      "methods": [
+        "tickets.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/to-tickets/SKILL.md"
+        ]
+      },
+      "difference": "保留图校验并加入目录一致性，外部写入需授权。",
+      "cases": [
+        "T06",
+        "T07"
+      ]
+    },
+    "openx-domain": {
+      "methods": [
+        "domain.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/domain-modeling/ADR-FORMAT.md",
+          "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+          "skills/engineering/domain-modeling/SKILL.md"
+        ]
+      },
+      "difference": "多域优先按词表映射定位，未授权只交草案。",
+      "cases": [
+        "T23"
+      ]
+    },
+    "openx-prototype": {
+      "methods": [
+        "benchmark.md",
+        "prototype.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/prototype/LOGIC.md",
+          "skills/engineering/prototype/SKILL.md",
+          "skills/engineering/prototype/UI.md"
+        ],
+        "pstack": [
+          "pstack/skills/benchmark-checklist/SKILL.md",
+          "pstack/skills/poteto-mode/playbooks/prototype.md"
+        ]
+      },
+      "difference": "原型隔离，沿用宿主工具，不自动提交。",
+      "cases": [
+        "T21"
+      ]
+    },
+    "openx-research": {
+      "methods": [
+        "research.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/research/SKILL.md"
+        ]
+      },
+      "difference": "逐主张引用原件，允许本地证据，不默认保存。",
+      "cases": [
+        "T22"
+      ]
+    },
+    "openx-tdd": {
+      "methods": [
+        "tdd.md",
+        "tests.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/tdd/SKILL.md",
+          "skills/engineering/tdd/mocking.md",
+          "skills/engineering/tdd/tests.md"
+        ],
+        "pstack": [
+          "pstack/skills/principle-test-behavior-not-implementation/SKILL.md",
+          "pstack/skills/tdd/SKILL.md"
+        ]
+      },
+      "difference": "区分新能力和回归，共享独立断言与替身检查。",
+      "cases": [
+        "T08",
+        "T15"
+      ]
+    },
+    "openx-implement": {
+      "methods": [
+        "debug.md",
+        "implement.md",
+        "review.md",
+        "tdd.md",
+        "tests.md",
+        "verify.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/code-review/SKILL.md",
+          "skills/engineering/diagnosing-bugs/SKILL.md",
+          "skills/engineering/implement-spec/SKILL.md",
+          "skills/engineering/implement/SKILL.md",
+          "skills/engineering/tdd/SKILL.md",
+          "skills/engineering/tdd/mocking.md",
+          "skills/engineering/tdd/tests.md"
+        ],
+        "pstack": [
+          "pstack/skills/blast-radius/SKILL.md",
+          "pstack/skills/create-verification-skill/SKILL.md",
+          "pstack/skills/maintain-verification-skill/SKILL.md",
+          "pstack/skills/principle-attack-the-premise/SKILL.md",
+          "pstack/skills/principle-test-behavior-not-implementation/SKILL.md",
+          "pstack/skills/tdd/SKILL.md"
+        ]
+      },
+      "difference": "无隔离或授权时串行，完成依赖需要集成证据。",
+      "cases": [
+        "T20"
+      ]
+    },
+    "openx-verify": {
+      "methods": [
+        "verify.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/create-verification-skill/SKILL.md",
+          "pstack/skills/create-verification-skill/references/feature-map-example/README.md",
+          "pstack/skills/create-verification-skill/references/feature-map-example/create-note.md",
+          "pstack/skills/create-verification-skill/references/feature-map-example/search.md",
+          "pstack/skills/maintain-verification-skill/SKILL.md"
+        ]
+      },
+      "difference": "中文 Python 生成器，保留旧输入和手动启动。",
+      "cases": [
+        "T09"
+      ]
+    },
+    "openx-maintain-verify": {
+      "methods": [
+        "verify.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/create-verification-skill/SKILL.md",
+          "pstack/skills/maintain-verification-skill/SKILL.md"
+        ]
+      },
+      "difference": "增加本地只读记录检查，保留逐项实跑。",
+      "cases": [
+        "T16"
+      ]
+    },
+    "openx-handoff": {
+      "methods": [
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/productivity/handoff/SKILL.md"
+        ],
+        "pstack": [
+          "pstack/skills/recall/SKILL.md"
+        ]
+      },
+      "difference": "保留本地摘要指纹和跨设备授权边界。",
+      "cases": [
+        "T13"
+      ]
+    },
+    "openx-debug": {
+      "methods": [
+        "benchmark.md",
+        "debug.md",
+        "tdd.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/diagnosing-bugs/SKILL.md",
+          "skills/engineering/tdd/SKILL.md",
+          "skills/engineering/tdd/mocking.md",
+          "skills/engineering/tdd/tests.md"
+        ],
+        "pstack": [
+          "pstack/skills/benchmark-checklist/SKILL.md",
+          "pstack/skills/principle-attack-the-premise/SKILL.md",
+          "pstack/skills/tdd/SKILL.md"
+        ]
+      },
+      "difference": "保留反馈回路与可证伪假设，将跨历史治理独立。",
+      "cases": [
+        "T10"
+      ]
+    },
+    "openx-review": {
+      "methods": [
+        "review.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/code-review/SKILL.md"
+        ],
+        "pstack": [
+          "pstack/skills/blast-radius/SKILL.md"
+        ]
+      },
+      "difference": "本地提交检查独立，两种审核分别输出，不能虚报独立性。",
+      "cases": [
+        "T11"
+      ]
+    },
+    "openx-prevent": {
+      "methods": [
+        "prevent.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/correct/SKILL.md"
+        ]
+      },
+      "difference": "两例成类，正反例重放，使用新名称避免与旧迁移冲突。",
+      "cases": [
+        "T17"
+      ]
+    },
+    "openx-reflect": {
+      "methods": [
+        "reflect.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/retro/SKILL.md"
+        ],
+        "pstack": [
+          "pstack/skills/reflect/SKILL.md"
+        ]
+      },
+      "difference": "技能与工作环境分别复盘，禁止写入安装缓存。",
+      "cases": [
+        "T14"
+      ]
+    },
+    "openx-prune": {
+      "methods": [
+        "prune.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "pstack": [
+          "pstack/skills/no-prose/SKILL.md",
+          "pstack/skills/poteto-mode/playbooks/eval.md"
+        ],
+        "matt": [
+          "skills/productivity/writing-for-agents/SKILL.md"
+        ]
+      },
+      "difference": "区分轻量审计和三条件盲评，不默认触发额外模型。",
+      "cases": [
+        "T18"
+      ]
+    },
+    "openx-architecture": {
+      "methods": [
+        "architecture.md",
+        "domain.md",
+        "workspace.md"
+      ],
+      "inputs": {
+        "matt": [
+          "skills/engineering/codebase-design/DEEPENING.md",
+          "skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
+          "skills/engineering/codebase-design/SKILL.md",
+          "skills/engineering/domain-modeling/ADR-FORMAT.md",
+          "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+          "skills/engineering/domain-modeling/SKILL.md",
+          "skills/engineering/improve-codebase-architecture/SKILL.md"
+        ],
+        "pstack": [
+          "pstack/skills/architect/SKILL.md"
+        ]
+      },
+      "difference": "先选候选再设计两遍，不强制图形工具。",
+      "cases": [
+        "T12"
+      ]
+    }
+  }
+}

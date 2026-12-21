@@ -1,8 +1,8 @@
 {
   "name": "openx-skill",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "private": true,
-  "description": "为 Codex、Claude Code 和 Cursor 安装 16 个中文开发技能，支持跨平台更新和 Git 推送前检查。",
+  "description": "为 Codex、Claude Code 和 Cursor 安装 22 个中文开发技能，支持跨平台更新和 Git 推送前检查。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -22,8 +22,12 @@
     "scripts/*.py",
     "skills/*/SKILL.md",
     "skills/*/agents/openai.yaml",
-    "skills/*/references/*.md",
-    "skills/*/assets/*.md",
-    "skills/*/scripts/*.py"
+    "skills/*/references/**/*.md",
+    "skills/*/references/**/*.json",
+    "skills/*/references/**/*.tsv",
+    "skills/*/assets/**/*.md",
+    "skills/*/assets/**/*.json",
+    "skills/*/assets/**/*.tsv",
+    "skills/*/scripts/**/*.py"
   ]
 }

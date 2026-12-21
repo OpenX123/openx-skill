@@ -9,11 +9,12 @@ import stat
 import sys
 import tempfile
 
-from catalog import ROOT, SOURCE, allow_implicit, check_skill, require
+from catalog import ROOT, SOURCE, LEGACY_NAMES, allow_implicit, check_skill, require
 
 RENAMED = {"openx-correct": "openx-debug"}
 # v1.2.2 的 skills/ 全目录，统一换行和排序后校验，允许未修改的旧开发链接迁移。
 LEGACY_SKILLS = "5d69353ab335aca0840c7cb710e4bd845319de99777001fd5031f260d006cc99"
+V123_SKILLS = "b6acf4d2643e0c44eaba0bb7570322d767ec6dc468a0302eed844c32a2fd2fe9"
 
 
 def link(path):
@@ -46,7 +47,8 @@ def make_link(source, target):
 def copy_skill(source, dest):
     """独立安装直接在目标临时目录适配，避免污染检出和便携包。"""
     shutil.copytree(source, dest)
-    if not allow_implicit(check_skill(source)):
+    fields = check_skill(source)
+    if not allow_implicit(fields) and not fields.get("disable-model-invocation"):
         md = dest / "SKILL.md"
         md.write_text(md.read_text(encoding="utf-8").replace("---\n", "---\ndisable-model-invocation: true\n", 1),
                       encoding="utf-8")
@@ -112,9 +114,9 @@ def development_links(roots, reference=SOURCE):
             require(target.name == name and (base / "scripts/install.py").is_file()
                     and (base / "adapters/clients.json").is_file(), path, "无法确认开发链接来源")
             legacy = base / "skills"
-            if (legacy / "openx-correct").is_dir():
+            if (legacy / "openx/SKILL.md").is_file() and not (legacy / "openx/references/release.json").exists():
                 if legacy not in verified_legacy:
-                    require(legacy.resolve() == legacy and digest(legacy, normalize=True) == LEGACY_SKILLS,
+                    require(legacy.resolve() == legacy and digest(legacy, normalize=True) in (LEGACY_SKILLS, V123_SKILLS),
                             path, "旧开发源码有差异，请检查本地修改，保留原状")
                     verified_legacy.add(legacy)
                 names.append(name)
@@ -150,8 +152,25 @@ def confirm_migration(roots, explicit):
     return None
 
 
-def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github_version=None, migration=None):
+def full_install(records, github):
+    """仅补全明确登记的整套，或归属一致且恰好匹配 1.x 全集的旧安装。"""
+    if "openx" not in records:
+        return False
+    if any(bool(e.get("github") or e.get("npm")) != github for e in records.values()):
+        return False
+    names = {RENAMED.get(n, n) for n in records}
+    marker = records["openx"].get("suite")
+    if marker is None:
+        return names == LEGACY_NAMES and len({e["mode"] for e in records.values()}) == 1
+    return marker == sorted(names)
+
+
+def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github_version=None, migration=None,
+           suite=None):
     """预检整个批次，准备同卷临时目录，任一替换失败时回退所有已替换项。"""
+    if suite is None:
+        suite = isinstance(names, dict)
+    names = set(names)
     plans = []
     for root in sorted(set(p.resolve() for p in roots)):
         require(not root.is_relative_to(source.resolve()), root, "不可安装进源码目录")
@@ -162,6 +181,15 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             records = json.loads(manifest.read_text(encoding="utf-8"))
             require(isinstance(records, dict), manifest, "登记格式无效")
         selected = []
+        expand = action == "update" and suite and full_install(records, bool(github_version))
+        if suite and action in ("install", "update"):
+            require({RENAMED.get(n, n) for n in records} <= names, root,
+                    "目标版本缺少已安装入口，不自动降级或遗留旧入口")
+        previous_suite = records.get("openx", {}).get("suite", [])
+        if (action == "install" and suite) or expand:
+            previous_suite = sorted(names)
+        elif action == "remove":
+            previous_suite = []
         # 旧入口与新入口在同一批次替换，激活失败时连同登记文件一起恢复。
         renamed = {}
         if action in ("install", "update"):
@@ -186,8 +214,13 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             require(Path(name).name == name and name.startswith("openx"), name, "无效路径")
             target = root / name
             old = records.get(name)
-            if action in ("update", "remove", "status") and old is None and name not in renamed:
+            if action != "install" and not expand and old is None and name not in renamed:
                 continue
+            if expand and not old and name not in renamed and root.parent.name == ".agents":
+                for client in (".codex", ".cursor"):
+                    other = root.parent.parent / client / "skills" / name
+                    require(not os.path.lexists(other) or other.parent.resolve() == root,
+                            other, "其他发现目录存在同名技能，保留原状")
             if github_version and old:
                 if action != "install" and not (old.get("github") or old.get("npm")):
                     continue
@@ -196,7 +229,7 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
                             and name in migration[manifest][1], target, "开发链接未确认，保留原状")
             if old is not None or os.path.lexists(target):
                 ownership(target, old)
-            prior = old or renamed.get(name)
+            prior = old or renamed.get(name) or (records["openx"] if expand else None)
             desired = (mode or (prior["mode"] if prior else "copy")) if action == "install" else prior["mode"]
             if action == "status":
                 check_skill(target, distributed=True)
@@ -204,14 +237,14 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
             else:
                 selected.append((name, desired))
         if selected:
-            plans.append((root, manifest, records, selected))
+            plans.append((root, manifest, records, selected, previous_suite))
     if action == "status":
         return
     require(plans, "OpenX", "没有匹配的已安装项")
 
     swaps, applied = [], []
     with ExitStack() as stack:
-        for root, manifest, records, selected in plans:
+        for root, manifest, records, selected, previous_suite in plans:
             root.mkdir(parents=True, exist_ok=True)
             work = Path(tempfile.mkdtemp(prefix=".openx-stage-", dir=root))
             stack.callback(shutil.rmtree, work)
@@ -234,6 +267,8 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
                             records[name]["github"] = github_version
                     check_skill(stage, distributed=True)
                 swaps.append((root / name, stage, action == "remove" or desired is None))
+            if "openx" in records:
+                records["openx"]["suite"] = previous_suite
             record = work / manifest.name
             record.write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
             swaps.append((manifest, record, not records))
@@ -268,6 +303,6 @@ def deploy(action, roots, names, mode="link", source=SOURCE, finish=None, github
                 stack.pop_all()
                 raise RuntimeError("恢复受阻，保留了 .openx-stage-* 中的备份") from exc
             raise
-    for root, _, _, selected in plans:
+    for root, _, _, selected, _ in plans:
         count = sum(desired is not None for _, desired in selected)
         print(f"{root} · {action} 完成，共 {count} 项")

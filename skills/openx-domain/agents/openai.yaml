@@ -1,0 +1,6 @@
+interface:
+  display_name: "openx-domain"
+  short_description: "点名梳理项目领域术语、业务关系或记录架构决策时使用。只查询词义时无需修改项目文档。"
+  default_prompt: "使用 $openx-domain 帮我完成领域建模，请用中文说明结果。"
+policy:
+  allow_implicit_invocation: false
